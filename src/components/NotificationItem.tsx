@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import React from "react";
 import { Button } from "./ui/button";
 import { Text } from "./ui/text";
 import { Invitation } from "~/types";

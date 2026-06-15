@@ -1,6 +1,5 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
-import React from "react";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 import { Avatar, AvatarFallback, AvatarImage } from "~/components/ui/avatar";
@@ -27,13 +26,13 @@ function MyProfilePage() {
         </div>
       </div>
       <div className="flex flex-col gap-2">
-        <Button onClick={() => navigate({ to: "/my-profile/edit" })}>
+        <Button onClick={() => navigate({ to: "/my-profile" as any })}>
           Editar perfil
         </Button>
-        <Button variant="outline" onClick={() => navigate({ to: "/my-profile/my-plans" })}>
+        <Button variant="outline" onClick={() => navigate({ to: "/my-profile" as any })}>
           Mis planes
         </Button>
-        <Button variant="outline" onClick={() => navigate({ to: "/my-profile/matches" })}>
+        <Button variant="outline" onClick={() => navigate({ to: "/my-profile" as any })}>
           Matches
         </Button>
       </div>

@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { Text } from "~/components/ui/text";
 import { usePlans } from "~/stores";
 import {

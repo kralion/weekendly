@@ -1,6 +1,4 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useUser } from "@clerk/clerk-react";
-import React from "react";
 import { Button } from "~/components/ui/button";
 import { Text } from "~/components/ui/text";
 
@@ -9,7 +7,6 @@ export const Route = createFileRoute("/plans/create")({
 });
 
 function CreatePlanPage() {
-  const { user } = useUser();
   const navigate = useNavigate();
 
   return (

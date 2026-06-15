@@ -1,5 +1,3 @@
-import React from "react";
-import { Button } from "./ui/button";
 import { Text } from "./ui/text";
 
 interface ConfirmedProps {

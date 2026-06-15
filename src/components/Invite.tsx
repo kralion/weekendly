@@ -45,6 +45,7 @@ export default function InviteDialog({
       receiver_id: data?.creator_id as string,
       message,
       created_at: new Date(),
+      type: "request",
     });
     setMessage("");
     onOpenChange(false);

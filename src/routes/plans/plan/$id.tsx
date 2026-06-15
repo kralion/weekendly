@@ -10,7 +10,7 @@ import {
   Share2,
   Users,
 } from "lucide-react";
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { toast } from "sonner";
 import AddComment from "~/components/AddComment";
 import { Confirmed } from "~/components/confirmed";

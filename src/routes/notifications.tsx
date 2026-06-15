@@ -20,16 +20,8 @@ function NotificationsPage() {
     acceptInvitation,
     rejectInvitation,
   } = useInvitations();
-  const [selectedNotification, setSelectedNotification] = React.useState<Invitation | null>(null);
   const { user } = useUser();
-  const [refreshing, setRefreshing] = React.useState(false);
   const navigate = useNavigate();
-
-  const handleRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    getInvitationsByUserId(user?.id as string);
-    setRefreshing(false);
-  }, [user?.id]);
 
   React.useEffect(() => {
     getInvitationsByUserId(user?.id as string);
@@ -37,12 +29,10 @@ function NotificationsPage() {
 
   const handleAcceptInvitation = (notification: Invitation) => {
     acceptInvitation(notification.id);
-    setSelectedNotification(null);
   };
 
   const handleRejectInvitation = (notification: Invitation) => {
     rejectInvitation(notification.id);
-    setSelectedNotification(null);
   };
 
   return (

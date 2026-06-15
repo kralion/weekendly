@@ -3,7 +3,7 @@ import { MapPin } from "lucide-react";
 import { Plan } from "~/types";
 import { Text } from "./ui/text";
 
-export function PlanCard({ plan, index }: { plan: Plan; index: number }) {
+export function PlanCard({ plan }: { plan: Plan; index?: number }) {
   return (
     <div className="px-4 my-4 md:mx-auto md:w-[650px] animate-fade-in">
       <Link

@@ -7,7 +7,7 @@ import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
 import { Text } from "~/components/ui/text";
 import { useSearch } from "~/stores";
-import { setHours, setMinutes, subDays } from "date-fns";
+import { subDays } from "date-fns";
 import { es } from "date-fns/locale";
 
 const CATEGORIES = [

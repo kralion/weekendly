@@ -80,6 +80,8 @@ export const useInvitations = create<InvitationStore>((set, get) => ({
         .update({ status: "accepted" })
         .eq("id", invitationId);
 
+      if (error) throw error;
+
       const { error: error2, data: plan } = await supabase
         .from("plans")
         .select("participants")

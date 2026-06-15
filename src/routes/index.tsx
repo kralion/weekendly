@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
 import { Bell, BellDot, Plus, Search } from "lucide-react";
 import * as React from "react";
@@ -63,14 +63,8 @@ function HomePage() {
   const { results, setSearchToNull } = useSearch();
   const { currentProfile, fetchProfileById } = useProfiles();
   const { invitations } = useInvitations();
-  const [refreshing, setRefreshing] = React.useState(false);
   const { user } = useUser();
   const navigate = useNavigate();
-
-  const handleRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    fetchPlans().finally(() => setRefreshing(false));
-  }, [fetchPlans]);
 
   React.useEffect(() => {
     const init = async () => {
