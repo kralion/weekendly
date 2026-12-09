@@ -2,11 +2,15 @@
 
 ## 0. Project Stack
 
-- **Frontend:** React, Vite, Tanstack Start
-- **Backend/DB:** Neon with Drizzle ORM
-- **Auth:** Neon Auth
-- **Hosting:** Netlify
-- **Others:** Shadcn UI, Tanstack query, Tanstack router, Tanstack Table
+- **App:** Vite + React 18 + TypeScript, **fully client-side SPA** (no SSR, no TanStack Start, no server routes)
+- **Routing:** TanStack Router (file-based)
+- **Server state:** TanStack Query (queries + mutations)
+- **Client state:** Zustand (UI state only)
+- **Backend/DB:** Neon Data API — Postgres, schema `public`, RLS (`db/` holds the SQL, executed by hand)
+- **Auth:** Neon Managed Better Auth, email + password only
+- **Files:** Neon Object Storage, through a Neon Function (`functions/api.ts`)
+- **Hosting:** Vercel (static `dist` + SPA rewrite)
+- **Others:** Shadcn UI, Tailwind CSS, React Hook Form + Zod, lucide-react, sonner
 
 ---
 
@@ -77,12 +81,15 @@ Not required for simple tasks (small fixes, isolated UI changes, refactors with 
 - Split components into small, single-purpose files.
 - Never put business logic inside components.
 - Use provided `@file` references. Never assume file paths.
+- **No server-side code.** The app is a static SPA: never add TanStack Start, `src/server/**`, `createServerFn`, or an API route to the app. The only backend is the Neon Function in `functions/api.ts`, and only for things that need a server-side secret (uploads, RENIEC, feedback).
+- **One data layer.** Components read data through TanStack Query hooks in `src/queries/**`; those hooks are the only callers of `client.from()` / `client.rpc()`. Nothing else imports the Neon client to query.
+- **Zustand never holds server data.** Filters, selected category, dialog flags and form drafts only.
 
 ---
 
 ## 9. Feature-Isolated Architecture
 
-All features live under `features/`. Each feature maps to a navigation item or a distinct domain unit.
+Feature code belongs under `features/`. Each feature maps to a navigation item or a distinct domain unit. The current code is not laid out this way yet — see the note at the end of this section.
 
 ### Structure
 
@@ -90,8 +97,8 @@ All features live under `features/`. Each feature maps to a navigation item or a
 features/
   <feature-name>/
     api/
-      types.ts      # Re-exports or extends types from external generated sources (Supabase, Drizzle, Convex, etc.)
-      db.ts         # Direct backend calls (DB queries, server functions, API routes)
+      types.ts      # Re-exports or extends types from external generated sources (Neon, Drizzle, Convex, etc.)
+      db.ts         # Direct backend calls (Data API queries, RPCs)
       services.ts   # Data transformation — raw backend data shaped for frontend consumption
       queries.ts    # TanStack Query hooks (or equivalent) — what components actually consume
       schemas.ts    # Form validation schemas (Zod, etc.)
@@ -113,9 +120,12 @@ features/
 
 This structure is stack-agnostic. Only the internals of `api/` change:
 
-| File          | Neon + Drizzle                                   |
-| ------------- | ------------------------------------------------ |
-| `types.ts`    | Re-exports Drizzle `$inferSelect`/`$inferInsert` |
-| `db.ts`       | Drizzle queries or server actions                |
-| `services.ts` | Data transformers                                |
-| `queries.ts`  | TanStack Query hooks                             |
+| File          | Neon Data API + TanStack Query                        |
+| ------------- | ---------------------------------------------------- |
+| `types.ts`    | Re-exports `Tables`/`TablesInsert` from the generated `src/types/public.types.ts` |
+| `db.ts`       | Not needed — the `queryFn`/`mutationFn` in `queries.ts` calls `client.from()` / `client.rpc()` |
+| `services.ts` | Data transformers between the raw row and the UI shape |
+| `queries.ts`  | TanStack Query hooks — what components actually consume |
+
+Current code has no `features/` folder: components live in `src/components/`, routes in `src/routes/`, data access in `src/queries/` (once migrated), UI state in `src/stores/`. Move a domain into `features/` only when the task is to do so.
+

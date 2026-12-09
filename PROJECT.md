@@ -2,7 +2,9 @@
 
 Weekendly is a Spanish-language web app for **discovering, creating and joining weekend plans**. A user browses plans by category (music, art, sports, cinema, theatre, reading, leisure, events), searches by location/date/category, opens a plan, asks to join it (public plans join directly, private plans send a request), comments on it, reports it, and shares it. Plan owners manage participants and receive join requests as notifications. Each user has a public profile (bio, hobbies, languages, Instagram, phone) and a private "my profile" screen.
 
-Currently a web-only rewrite of an Expo/React Native app, mid-migration to TanStack Start. Some screens are still placeholders (see [Known state](#known-state)).
+It is a **fully client-side single-page app**: one static bundle, no SSR, no server-side rendering, no app server. Everything it needs from a backend is Neon — the Data API for data, Managed Better Auth for accounts, Object Storage for images, and a single Neon Function for the three things that need a secret.
+
+> Migration in progress. `NEON-MIGRATION.md` is the plan from the current Supabase + Clerk + TanStack Start code to the stack described here; until that lands, `src/` still contains the old code.
 
 ---
 
@@ -11,105 +13,132 @@ Currently a web-only rewrite of an Expo/React Native app, mid-migration to TanSt
 | Item | Value |
 | --- | --- |
 | Domain | Social / plans and meetups (Peru — RENIEC DNI validation, WhatsApp coordination) |
-| Language of UI | Spanish |
-| Type | Full-stack web app (SSR-capable), SPA-style client data fetching |
+| Language of the UI | Spanish |
+| Type | Fully client-side SPA: Vite bundle, no SSR, no server routes |
 | Package name | `weekendly` |
-| Hosting | Vercel (`vercel.json`), output `dist/client` |
+| Hosting | Vercel — static `dist` + SPA rewrite |
 
 ### Tech stack
 
 | Layer | Choice | Where |
 | --- | --- | --- |
-| Framework | TanStack Start (Vite 7 + React 18) | `vite.config.ts`, `src/start.tsx` |
-| Routing | TanStack Router, file-based | `src/routes/**`, `src/router.tsx` |
-| UI kit | shadcn/ui + Radix primitives | `src/components/ui/**` |
-| Styling | Tailwind CSS 3, CSS variables (`global.css`) | `src/styles/global.css`, `tailwind.config.js` |
-| Icons | `lucide-react` | everywhere |
-| Auth | Clerk (`@clerk/clerk-react`) | `src/routes/__root.tsx` |
-| Database | Supabase Postgres, schema **`weekendly`**, accessed through PostgREST | `src/lib/supabase.ts`, `src/database.types.ts` |
-| Client state | Zustand (one store per domain) | `src/stores/**` |
-| Forms / validation | React Hook Form + Zod (declared; forms not built yet) | `package.json` |
-| Toasts | `sonner` | `__root.tsx` (`<Toaster />`) |
-| Dates | `date-fns`, `react-datepicker` | `src/routes/search.tsx` |
-| Server functions | TanStack Start `createServerFn` | `src/server/**` |
-| Legacy / unused | Neon + Drizzle (`schema.ts`, `db.ts`, `drizzle.config.ts`, `migrations/`) | repo root — not imported by `src/` |
+| Build | Vite 7, static SPA | `vite.config.ts`, `index.html` |
+| Framework | React 18 + TypeScript (strict) | `src/main.tsx` |
+| Routing | TanStack Router, file-based | `src/routes/**`, `src/router.tsx`, `src/routeTree.gen.ts` |
+| Server state | TanStack Query (queries + mutations) | `src/queries/**`, `src/lib/query-client.ts` |
+| Client state | Zustand, UI state only | `src/stores/**` |
+| UI kit | shadcn/ui + Radix primitives | `src/components/**`, `src/components/ui/**` |
+| Styling | Tailwind CSS 3, CSS variables | `src/styles/global.css`, `tailwind.config.js` |
+| Icons / toasts | `lucide-react`, `sonner` | everywhere |
+| Auth | Neon Managed Better Auth, email + password only | `src/lib/neon.ts`, `src/routes/_authed.tsx` |
+| Database | Neon Postgres, schema `public`, via the Data API (PostgREST) + RLS | `src/queries/**` |
+| Files | Neon Object Storage, `public_read` bucket | `functions/api.ts` |
+| Backend | One Neon Function (Hono): upload, RENIEC, feedback | `functions/api.ts`, `neon.ts` |
+| Types | Generated from Postgres, aliased | `src/types/public.types.ts`, `src/types/index.ts` |
+| Forms | React Hook Form + Zod | auth and plan forms |
+| Dates | `date-fns`, `react-datepicker` | `src/routes/_authed/search.tsx` |
 
 ---
 
 ## Functionalities by route
 
-Route files mirror URLs exactly (`src/routes/plans/plan/$id.tsx` → `/plans/plan/:id`), and `src/routeTree.gen.ts` is generated from them.
+Route files mirror URLs exactly (`src/routes/_authed/plans/plan/$id.tsx` → `/plans/plan/:id`), and `src/routeTree.gen.ts` is generated from them. Everything except sign-in/sign-up sits under the pathless `_authed` layout, whose `beforeLoad` redirects to `/auth/sign-in` when `client.auth.getSession()` has no session.
 
 | Route | File | What it does |
 | --- | --- | --- |
-| `/` | `src/routes/index.tsx` | Home feed. Greets the Clerk user, loads active plans (`fetchPlans`, status `activo`, ordered by date) plus their own profile, shows horizontal category chips (Música … Eventos) that filter the list, and renders each plan as a `PlanCard`. If a search is active it shows the search results instead of the filter. Header actions: search (`/search`), notifications (bell, filled when there are pending invitations), create plan (`/plans/create`), avatar (`/my-profile`). Empty state when nothing matches. |
-| `/search` | `src/routes/search.tsx` | Search form: date+time picker (min = today), location text input, toggleable category chips. On submit it calls the `search` store action (location `ilike`, exact `date`, `categories` array `overlaps`) and navigates back to `/` to display results. |
-| `/plans/plan/$id` | `src/routes/plans/plan/$id.tsx` | Plan detail: hero image, title, location, category chips, date/time, participant counter (`participants.length/max_participants`), description, organizer link (`/plans/profile/$id`). Actions: copy share link, report plan, join / leave, "Solicitar unirme" for private plans (invitation dialog), participants dialog, add comment, comments list (10 newest, with avatar + date). Shows a warning banner when `reports > 10`. Join shows the confirmation modal with a WhatsApp deep link to the organizer. Owner only: edit button → `/plans/create?id=…`. |
-| `/plans/create` | `src/routes/plans/create.tsx` | **Placeholder.** Renders a "por implementar" note; intended to host the create/edit plan form (accepts `?id=` for editing). |
-| `/plans/profile/$id` | `src/routes/plans/profile/$id.tsx` | Public profile of another user (read via `fetchSpecificProfileById`): avatar, `@username`, bio. |
-| `/notifications` | `src/routes/notifications.tsx` | Pending invitations for the signed-in user (`status = pending`, sender/receiver profiles joined). Each item can be accepted (adds the sender to the plan's participants and marks the invitation accepted) or rejected. Empty state when there are none. |
-| `/my-profile` | `src/routes/my-profile/index.tsx` | **Partial.** Shows Clerk identity (avatar, name, `@username`) and three buttons (Editar perfil, Mis planes, Matches) that currently navigate back to the same route. |
-| `/auth/sign-in` | `src/routes/auth/sign-in.tsx` | **Placeholder.** Static welcome screen with a link to sign-up; no Clerk form yet. |
-| `/auth/sign-up` | `src/routes/auth/sign-up.tsx` | **Placeholder.** Static sign-up screen with a link to sign-in. |
-| root layout | `src/routes/__root.tsx` | HTML document (`lang="es"`), `ClerkProvider` + `ClerkLoaded`, `Outlet`, sonner `Toaster`, global CSS. Throws at startup if `VITE_CLERK_PUBLISHABLE_KEY` is missing. |
+| `/` | `src/routes/_authed/index.tsx` | Home feed. Greets the signed-in user, lists active plans (status `activo`, ordered by date) with the creator's profile embedded, and shows category chips (Música … Eventos) that filter the list. Header actions: search, notifications (bell filled when there are pending invitations), create plan, avatar. Empty state when nothing matches. |
+| `/search` | `src/routes/_authed/search.tsx` | Search form: date + time picker (min = today), location input, toggleable category chips. Submitting stores the draft in the UI store and navigates to `/`; the feed query takes over from there (location `ilike`, category `overlaps`, date range `gte`/`lte`). |
+| `/plans/plan/$id` | `src/routes/_authed/plans/plan/$id.tsx` | Plan detail: hero image, title, location, category chips, date/time, participant counter (`participants.length/max_participants`), description, organizer link. Actions: copy share link, report plan, join/leave, "Solicitar unirme" for private plans, participants dialog, add comment, comments list (10 newest). Warning banner when `reports > 10`. Join shows the confirmation modal with a WhatsApp deep link. Creator only: edit button. |
+| `/plans/create` | `src/routes/_authed/plans/create.tsx` | **Placeholder.** Accepted `?id=` for editing. Hosts the create/edit form: RHF + Zod fields and an image via `uploadImage()` from the Function. |
+| `/plans/profile/$id` | `src/routes/_authed/plans/profile/$id.tsx` | Public profile of another user: avatar, `@username`, bio. |
+| `/notifications` | `src/routes/_authed/notifications.tsx` | Pending invitations for the signed-in user (`status = pending`, sender/receiver embedded). Accept calls the `accept_invitation` RPC (marks it accepted **and** adds the sender to the plan's participants, atomically); reject marks it rejected. Empty state when there are none. |
+| `/my-profile` | `src/routes/_authed/my-profile/index.tsx` | **Partial.** Signed-in identity (avatar, name, `@username`) plus buttons for edit profile, my plans, matches. |
+| `/auth/sign-in` | `src/routes/auth/sign-in.tsx` | Sign in form (`client.auth.signIn.email`), shadcn `Input`/`Button`, Spanish copy, link to sign-up, honours `?redirectTo=`. |
+| `/auth/sign-up` | `src/routes/auth/sign-up.tsx` | Sign up form (`client.auth.signUp.email`), same look, link to sign-in. Creating the account also creates the `profiles` row (`ensureProfile`). |
+| root | `src/routes/__root.tsx` | Layout: `Outlet` + sonner `Toaster`. No provider, no `HeadContent`/`Scripts` — the document shell is `index.html`. |
 
 ---
 
 ## Data model
 
-Defined twice for now: `src/types/index.ts` (app-facing) and `src/database.types.ts` (Supabase generated, schema `weekendly`). Postgres tables also mirrored in `schema.ts` (Drizzle, unused).
+`src/types/index.ts` holds **aliases only**; the row shapes come from `src/types/public.types.ts`, generated from Postgres with `gen-types`. Schema is `public`.
 
 | Table | Key columns | Notes |
 | --- | --- | --- |
-| `profiles` | `user_id` (PK, Clerk user id, **not** a Supabase FK), `username`, `bio`, `gender`, `phone`, `residency`, `languages[]`, `hobbies[]`, `ig_username`, `image_url`, `created_at` | Created on onboarding; `phone` powers the WhatsApp button. |
-| `plans` | `id` (uuid), `creator_id`, `title`, `description`, `categories[]`, `location`, `date` (text, ISO string), `image_url`, `max_participants`, `participants[]`, `is_private`, `status` (`activo`/`cancelado`/`completado`), `reports`, `created_at`, `updated_at` | `participants` is an array of Clerk user ids; joins/leaves are array rewrites. |
-| `comments` | `id` (serial), `plan_id`, `user_id`, `message`, `created_at` | Fetched nested with `profiles` via PostgREST embedding. |
-| `invitations` | `id` (serial), `plan_id`, `sender_id`, `receiver_id`, `message`, `status` (`pending`/`accepted`/`rejected`), `type` (`request`/`invite`), `created_at` | Used both for join requests (private plans) and for invites. |
+| `profiles` | `user_id` (uuid PK → `neon_auth."user"`, cascade), `username` (unique), `bio`, `gender`, `phone`, `residency`, `languages[]`, `hobbies[]`, `ig_username`, `image_url`, `created_at` | `phone` powers the WhatsApp button. |
+| `plans` | `id` (uuid), `creator_id` (uuid → profiles), `title`, `description`, `categories[]`, `location`, `date` (timestamptz), `image_url`, `max_participants`, `participants uuid[]`, `is_private`, `status` (`activo`/`cancelado`/`completado`), `reports`, `created_at`, `updated_at` | `participants` holds auth user ids; all writes go through RPCs, never a client-side array rewrite. |
+| `comments` | `id` (bigint), `plan_id`, `user_id`, `message`, `created_at` | Fetched with the author's profile embedded, newest 10. |
+| `invitations` | `id` (bigint), `plan_id`, `sender_id`, `receiver_id`, `message`, `status` (`pending`/`accepted`/`rejected`), `type` (`request`/`invite`), `created_at` | Join requests on private plans, and invites. |
 
-Featured Supabase reads use PostgREST relationship aliases, e.g. `select("*, profiles:creator_id(*)")` for plans and `sender:profiles!invitations_sender_id_fkey(*)` for invitations.
+RPCs (`db/0003_rpc.sql`) are the only way to change `participants`/`reports`: `join_plan`, `leave_plan`, `report_plan`, `accept_invitation` — all `security definer`, validating `auth.uid()` and plan capacity, so two simultaneous joins can't overflow `max_participants`.
+
+RLS is the only authorization (the Data API has no permission layer): see `db/0002_rls.sql`. Nothing is granted to `anonymous`; the whole app is behind sign-in.
+
+---
+
+## Backend connection flow
+
+```
+route (component)
+  → useQuery / useMutation            src/queries/**            ← the only data layer
+  → client.from(...) / client.rpc(...) src/lib/neon.ts           ← JWT attached by the SDK
+  → Neon Data API → Postgres (public) + RLS (auth.uid())
+```
+
+```
+route (file upload, DNI lookup, feedback)
+  → src/lib/api.ts                    ← reads session.token at call time
+  → fetch(VITE_NEON_API_URL/…)        Authorization: Bearer <jwt>
+  → Neon Function functions/api.ts    verifies the JWT (jose + NEON_AUTH_JWKS_URL)
+  → Object Storage / apis.net.pe / Notion
+```
+
+The same data flow as the rest of the app: components never call `client` or `fetch` directly, only query/mutation hooks do. Third-party secrets exist only inside the Function; the browser bundle holds exactly two values, `VITE_NEON_URL` and `VITE_NEON_API_URL`.
 
 ---
 
 ## Environment variables
 
-Copy `.env.example` to `.env`:
-
 | Variable | Scope | Used by |
 | --- | --- | --- |
-| `VITE_CLERK_PUBLISHABLE_KEY` | client | `__root.tsx` (required — app throws without it) |
-| `CLERK_SECRET_KEY` | server | `src/server/profile.ts` (Clerk Backend API) |
-| `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` | client | `src/lib/supabase.ts` |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_UPLOAD_PRESET` | server | `src/server/cloudinary.ts` (unsigned preset upload) |
-| `API_RENIEC_TOKEN` | server | `src/server/reniec.ts` (apis.net.pe DNI lookup) |
-| `NOTION_API_KEY`, `NOTION_DATABASE_ID` | server | `src/server/feedback.ts` (feedback as Notion pages) |
-| `DATABASE_URL` | server | `db.ts` / `drizzle-kit` (Neon, currently unused) |
+| `VITE_NEON_URL` | browser | `src/lib/neon.ts` — the SDK derives the Managed Better Auth and Data API URLs from it |
+| `VITE_NEON_API_URL` | browser | `src/lib/api.ts` — `invocation_url` of the `api` Function |
+| `DATABASE_URL_UNPOOLED` | local only | `gen-types`; never `VITE_`, never committed |
+| `API_RENIEC_TOKEN`, `NOTION_API_KEY`, `NOTION_DATABASE_ID` | Function | set at deploy time, read only inside `functions/api.ts` |
 
-`VITE_`-prefixed variables are inlined into the client bundle; everything else is server-only. The Supabase **anon** key is public by design and protected by Row-Level Security in the `weekendly` schema.
+Auth and storage credentials for the Function (`AWS_*`, `NEON_AUTH_JWKS_URL`, `NEON_AUTH_BASE_URL`) are injected by `neon deploy` from `neon.ts` — not in `.env`.
 
 ---
 
 ## Scripts
 
 ```bash
-bun install       # package manager is Bun (lockfile: bun.lock)
-bun run dev       # vite dev
-bun run build     # vite build
-bun start         # node dist/server/server.js
+bun install          # Bun is the package manager (bun.lock)
+bun run dev          # vite
+bun run build        # vite build → dist/
+bun run preview      # vite preview
 ```
 
-`README.md` and `vercel.json` still say `npm`; Bun is the project standard (`AGENTS.md`). Drizzle (unused): `bunx drizzle-kit generate` / `migrate` against `schema.ts` → `migrations/`.
+Database work is manual, not a script: run the four SQL files in order, refresh the Data API schema cache, then `gen-types`:
+
+```bash
+bunx @neondatabase/neon-js@latest gen-types \
+  --db-url "$DATABASE_URL_UNPOOLED" --schema public \
+  --output src/types/public.types.ts
+```
+
+Deploying the Function and its bucket: `neon link` once, then `neon deploy`.
 
 ---
 
 ## Known state
 
-- Auth screens (`/auth/sign-in`, `/auth/sign-up`) are static placeholders; no Clerk `<SignIn />` and no route guards, so every route is publicly reachable.
-- `/plans/create` has no form; `createPlan`/`updatePlan` store actions exist but are unreferenced from the UI.
-- `/my-profile` buttons are no-ops; there is no profile edit screen.
-- The four server functions in `src/server/**` (`uploadToCloudinary`, `sendFeedback`, `fetchProfileById`, `validateDni`) are implemented but not yet called from any route or component.
-- `createClerkSupabaseClient()` (Clerk JWT template `supabase`) is defined in `src/lib/supabase.ts` but unused: stores use the module-level `supabase` client (anon key, no `Authorization` header), so Supabase requests currently reach RLS as `anon`.
-- Neon/Drizzle (`schema.ts`, `db.ts`, `migrations/`) coexist with Supabase but nothing in `src/` imports them.
-- Plan/participant/comment updates do not use realtime subscriptions — the UI relies on optimistic Zustand updates after awaited writes.
-- `docs/TANSTACK_START_MIGRATION_PLAN.md` records the Expo → TanStack Start migration and the remaining screens.
+- Migration in progress: `src/` still imports `@supabase/supabase-js`, `@clerk/clerk-react`, `@tanstack/react-start` and Cloudinary; `src/server/**`, `src/start.tsx`, `schema.ts`, `db.ts`, `migrations/` and `src/database.types.ts` are removed by the plan in `NEON-MIGRATION.md`.
+- `/auth/sign-in` and `/auth/sign-up` are static placeholders — no forms, no guard yet, so every route is reachable signed-out.
+- `/plans/create` has no form; `/my-profile` buttons are no-ops; there is no profile edit screen.
+- `ensureProfile()` (profile row after sign-up) does not exist yet, and `profiles.user_id` will be a FK, so nothing can be created before it does.
+- Storage, RENIEC and feedback have no callers yet: they land with the forms that use them.
+- No realtime: the UI relies on TanStack Query cache updates after each mutation.
+- `docs/TANSTACK_START_MIGRATION_PLAN.md` records the Expo → web migration and is historical; `NEON-MIGRATION.md` is the active plan.
 
-See `AGENTS.md` for agent rules, architecture patterns and the full frontend ↔ backend connection flow.
+See `AGENTS.md` for agent rules and the feature-scoped pattern to follow, and `NEON-MIGRATION.md` for the phases.
