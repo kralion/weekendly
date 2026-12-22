@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useUser } from "@clerk/clerk-react";
 import {
-  AlertTriangle,
+  TriangleAlert,
   Calendar,
   ChevronLeft,
   Flag,
@@ -122,7 +122,7 @@ function PlanDetailPage() {
 
           {(plan.reports || 0) > 10 && (
             <div className="bg-destructive/10 p-4 rounded-lg mb-4 flex items-center gap-2">
-              <AlertTriangle size={20} className="text-primary" />
+              <TriangleAlert size={20} className="text-primary" />
               <Text className="text-sm text-destructive flex-1">
                 Este plan ha sido reportado múltiples veces. Te recomendamos ser
                 precavido antes de unirte.

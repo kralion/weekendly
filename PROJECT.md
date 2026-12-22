@@ -22,13 +22,13 @@ It is a **fully client-side single-page app**: one static bundle, no SSR, no ser
 
 | Layer | Choice | Where |
 | --- | --- | --- |
-| Build | Vite 7, static SPA | `vite.config.ts`, `index.html` |
-| Framework | React 18 + TypeScript (strict) | `src/main.tsx` |
+| Build | Vite 8, static SPA | `vite.config.ts`, `index.html` |
+| Framework | React 19 + TypeScript (strict) | `src/main.tsx` |
 | Routing | TanStack Router, file-based | `src/routes/**`, `src/router.tsx`, `src/routeTree.gen.ts` |
 | Server state | TanStack Query (queries + mutations) | `src/queries/**`, `src/lib/query-client.ts` |
 | Client state | Zustand, UI state only | `src/stores/**` |
 | UI kit | shadcn/ui + Radix primitives | `src/components/**`, `src/components/ui/**` |
-| Styling | Tailwind CSS 3, CSS variables | `src/styles/global.css`, `tailwind.config.js` |
+| Styling | Tailwind CSS 4 (CSS-first, `@tailwindcss/vite`), CSS variables | `src/styles/global.css` |
 | Icons / toasts | `lucide-react`, `sonner` | everywhere |
 | Auth | Neon Managed Better Auth, email + password only | `src/lib/neon.ts`, `src/routes/_authed.tsx` |
 | Database | Neon Postgres, schema `public`, via the Data API (PostgREST) + RLS | `src/queries/**` |

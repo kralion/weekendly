@@ -19,6 +19,30 @@ Constraints carried from `AGENTS.md`: Bun only, shadcn defaults, TanStack Router
 
 > This is a plan, not a record of work done. Nothing in `src/` has been changed yet.
 
+### Checked against the repo and the Neon docs
+
+- `AGENTS.md`, `PROJECT.md` and `README.md` already describe the Neon stack and need no rewrite; the stale Supabase/Clerk guidance is in `rules/backend.md`, `rules/windsurf.md`, `.windsurfrules` and `package.json`.
+- The app currently imports `@clerk/clerk-react`, `@supabase/supabase-js` or `@tanstack/react-start` in 23 files (`src/lib/supabase.ts`, `src/stores/**`, `src/server/**`, `src/routes/**`, `src/components/**`). There is no `src/main.tsx`, no `index.html`, no `functions/` and no `neon.ts` yet. Phase 1's `db/*.sql` files are written; nothing in `src/` has been touched.
+- `package.json` has no `@tanstack/react-router` / `@tanstack/react-query` of its own, has `@neondatabase/neon-js` (the `gen-types` CLI) in `dependencies` instead of `@neon/neon-js` (the app SDK), and still has a `start` script pointing at `dist/server/server.js`.
+- `vercel.json` uses `npm install` / `npm run build`, `dist/client`, and has no SPA rewrite; `vite.config.ts` still mounts `tanstackStart()`.
+- `tsconfig.json` includes only `src`; `components.json` aliases to `~/`.
+- Neon docs (Dec 2026): `@neon/neon-js` for app auth + Data API (one URL, adapters), `@neon/config/v1` for `neon.ts`, `neon deploy` applies `neon.ts` (`auth`, `dataApi`, `buckets`, `functions`), `neon functions get <slug>` prints the invocation URL, `@neondatabase/neon-js gen-types` writes the `Database`/`Tables` types, the Data API needs Postgres ≤ 18 and a project without IP Allow / Private Networking, and `public_read` objects are served at `${AWS_ENDPOINT_URL_S3}/<bucket>/<key>`.
+
+### Decisions confirmed
+
+| Question | Decision |
+| --- | --- |
+| Neon project | Created, Auth + Data API enabled, CLI linked — phase 0 only has the local trusted origin and `.neon` in `.gitignore` left |
+| Data | Empty database, fresh sign-ups; no Supabase rows |
+| Auth UI | Neon **Better Auth UI** shadcn components (`@better-auth-ui/auth`, `@better-auth-ui/user-button`) |
+| Layout | **Move to `features/<name>/` now** (AGENTS.md §9): plans, profiles, notifications; shared UI stays in `src/components/ui/**`, clients in `src/lib/**` |
+| Trusted origin | `http://localhost:5173` now; production origin added before deploy |
+| Password reset / email verification | **Out of scope for now** — no mail provider; `requireEmailVerification: false` |
+| Housekeeping | Delete `package-lock.json`; leave `rules/backend.md`, `rules/windsurf.md`, `.windsurfrules` alone |
+| Work rhythm | Phase by phase, pause after each |
+
+> **Stack upgrade done:** Better Auth UI's peer deps (`react >= 19.2.6`, `tailwindcss >= 4.3.2`, `better-auth >= 1.7`, `zod >= 4.4.3`) forced the upgrade now: React 19.3.1, React DOM 19.3.1, Vite 8.4.5, `@vitejs/plugin-react` 6.4.0, Tailwind 4.3.5 with `@tailwindcss/vite` + `tw-animate-css` (CSS-first, `tailwind.config.js` and `postcss.config.js` deleted), Zod 4.6.7, `@hookform/resolvers` 7.0.25, React Hook Form 7.94.0, `lucide-react` 1.95.0, `sonner` 2.0.8, `react-datepicker` 9.1.0, Zustand 5.1.1, `tailwind-merge` 3.7.3. Added ahead of phase 3: `@neon/neon-js` 0.10.3, `@tanstack/react-router` 1.171.0, `@tanstack/react-query` 5.108.9, `@tanstack/react-form` 1.33.6, `better-auth` ~1.7.16 (aligned with `@neon/auth` 0.9.0), `@better-auth-ui/react` 1.7.36, `@better-auth-ui/core` 1.7.36, `cn` 0.5.2; `@neondatabase/neon-js` moved to devDependencies, `@tanstack/router-plugin` added there, `@tanstack/react-start` bumped to 1.170.1 (supports Vite 8, removed in phase 2). `components.json` is now a full shadcn/Tailwind 4 config. `@better-auth/api-key` / `@better-auth/passkey` (declared peers of `@better-auth-ui/react`, not optional there) are not installed yet — add them when phase 3's `shadcn add` needs the plugins.
+
 ### No data migration, fresh database
 
 **This migration moves code, not data.** The Neon project starts empty:
@@ -34,18 +58,17 @@ Constraints carried from `AGENTS.md`: Bun only, shadcn defaults, TanStack Router
 ## 1. Target architecture
 
 ```
-Browser — one static bundle (Vite + TanStack Router + TanStack Query + Zustand)
+Browser — one static bundle (Vite + TanStack Router + TanStack Query + Zustand + features/)
 │
-├── client.auth.*            ──► Managed Better Auth (ep-xxx.neonauth.<region>.neon.tech/neondb/auth)
-│   signUp.email / signIn.email / getSession / signOut
-│   session.token = short-lived JWT (≈15 min, EdDSA)
+├── client.auth (BetterAuthReactAdapter)  ──► Managed Better Auth (…/neondb/auth)
+│   Better Auth UI drives sign-in/sign-up; getSession() returns the session JWT (≈15 min, EdDSA)
 │
-├── client.from(...)         ──► Neon Data API (ep-xxx.apirest.<region>.neon.tech/neondb/rest/v1)
-│   called inside queryFn/mutationFn, JWT attached automatically by the SDK
-│   → Postgres + GRANTs + RLS (auth.uid())
+├── client.from(...) / client.rpc(...)    ──► Neon Data API (…/neondb/rest/v1)
+│   only from features/<name>/api/queries.ts; JWT attached automatically by the SDK
+│   → Postgres (public) + GRANTs + RLS (auth.uid())
 │
-└── fetch(NEON_FN_URL/…)     ──► Neon Function `api` (functions/api.ts, Hono)
-    Authorization: Bearer <session.token>
+└── fetch(VITE_NEON_API_URL/…)           ──► Neon Function `api` (functions/api.ts, Hono)
+    Authorization: Bearer <session token>
     GET  /reniec?dni=…          → apis.net.pe (API_RENIEC_TOKEN)
     POST /feedback              → Notion (NOTION_API_KEY)
     POST /upload                → Object Storage bucket `weekendly-public` (AWS_* injected)
@@ -58,22 +81,23 @@ Three properties of this shape decide everything later:
 2. **Three secrets can't live in the bundle** (`API_RENIEC_TOKEN`, `NOTION_API_KEY`, storage credentials). They go into the single Neon Function, which becomes the app's only backend.
 3. **No SSR means no SEO, no cookies, no server redirects.** Every route is client-rendered behind a client-side session check.
 
-Everything runs on one Neon project, one branch, database `neondb`, schema **`public`** (the Data API default). The database is created fresh — no rows carried over from Supabase. Functions and Object Storage require a project in `aws-us-east-2`, `aws-us-east-1`, `aws-eu-central-1` or `aws-ap-southeast-1`; the Data API requires Postgres ≤ 18. **Create the project with that in mind.**
+Everything runs on the user's Neon project, one branch, database `neondb`, schema **`public`** (the Data API default). Auth and the Data API are already enabled; the database itself starts empty (no rows carried over from Supabase). Functions and Object Storage need the project in `aws-us-east-2`, `aws-us-east-1`, `aws-eu-central-1` or `aws-ap-southeast-1`; the Data API needs Postgres ≤ 18.
 
 ---
 
-## 2. Phase 0 — Prep
+## 2. Phase 0 — Prep (mostly done)
 
-- [ ] Branch `feat/neon-migration`; freeze feature work on `main`.
-- [ ] `bun install -g neon@latest` and `neon auth login`.
-- [ ] Create the Neon project in a supported region, Postgres 18 (or earlier), database `neondb`.
-- [ ] **No data import.** Do not export or load the Supabase rows: the database starts empty.
-- [ ] Schema: **`public`**, decided. The Data API's `add_default_grants` and `gen-types` both default to it.
-- [ ] Console → **Better Auth** → Enable Auth; trusted origins (`neon neon-auth domain add http://localhost:3000`, plus the production origin).
-- [ ] Console → **Data API** → enable with `auth_provider = neon_auth` and `add_default_grants = true`; exposed schema `public`; CORS origins limited to local + production (empty means `*`).
-- [ ] `neon link` in the repo root (writes `.neon`, pulls `DATABASE_URL`, `DATABASE_URL_UNPOOLED` into `.env`).
+- [x] Neon project created, Postgres 18, database `neondb`, in a Functions/Object Storage region.
+- [x] Managed Better Auth enabled; Data API enabled with Managed Better Auth; `neon link` done (`.env` has `DATABASE_URL`, `DATABASE_URL_UNPOOLED`).
+- [ ] **No data import.** Database starts empty; fresh accounts and content.
+- [ ] Trusted auth origin `http://localhost:5173` (Vite's default dev port): `neon neon-auth domain add http://localhost:5173`. Add the production origin later, before deploy.
+- [ ] Data API CORS origins limited to `http://localhost:5173` (+ production later) — empty means `*`. Console → Data API → Settings, or `neon data-api update --database neondb`.
+- [ ] Auth settings: email/password on, **email verification off** (no mail provider), OAuth off.
+- [ ] `.neon` added to `.gitignore`; `.env` is already ignored, `.neon` isn't.
+- [ ] Branch `feat/neon-migration` (Brayan creates it; the agent doesn't touch branches).
+- [ ] `0002_rls.sql` owns the grants; the default-grants checkbox on the Data API page is optional either way.
 
-**Exit criteria:** the Data API page shows an API URL, Auth is enabled with the local origin trusted, and `DATABASE_URL_UNPOOLED` from `.env` reaches the database.
+**Exit criteria:** `http://localhost:5173` is trusted for Auth, CORS is limited to local (+ production), `DATABASE_URL_UNPOOLED` from `.env` reaches the database, and `.neon` is ignored by git.
 
 ---
 
@@ -338,80 +362,21 @@ select count(*) as plans, count(*) filter (where status = 'activo') as active fr
 
 ---
 
-## 4. Phase 2 — Auth: Managed Better Auth, email + password only
+## 4. Phase 2 — SPA shell: drop TanStack Start
 
-### 4.1 Client (`src/lib/neon.ts`, replaces `src/lib/supabase.ts`)
-
-```ts
-import { createClient } from "@neon/neon-js";
-import { BetterAuthReactAdapter } from "@neon/neon-js/auth/react/adapters";
-import type { Database } from "~/types/public.types";
-
-const url = import.meta.env.VITE_NEON_URL; // https://ep-xxx.<region>.neon.tech/neondb
-if (!url) throw new Error("Missing VITE_NEON_URL. Set it in your .env");
-
-export const client = createClient<Database>(url, {
-  auth: { adapter: BetterAuthReactAdapter() },
-});
-```
-
-One client, one URL: the SDK derives the `neonauth` and `apirest` hosts from it. The React adapter is chosen so a route can subscribe to the session; the imperative methods behave the same.
-
-### 4.2 Calls used
-
-| Need | Call |
-| --- | --- |
-| Sign up | `client.auth.signUp.email({ email, password, name })` — `name` is required; pass the username |
-| Sign in | `client.auth.signIn.email({ email, password, rememberMe: true })` |
-| Current session | `client.auth.getSession()` → `{ data: { user, session } }`; `session.token` is what the Function needs |
-| Sign out | `client.auth.signOut()` |
-| Forgot password | `client.auth.requestPasswordReset({ email, redirectTo })` |
-
-Auth methods **throw**; narrow with `isAuthError(error)` from `@neon/neon-js/auth` and map `invalid_credentials`, `user_already_exists` to Spanish `toast.error` copy. Console settings from phase 0: email/password on, **email verification off** initially (it needs a mail provider), OAuth off.
-
-### 4.3 Routes and guard (client-side; there is no server to redirect)
-
-- `src/routes/auth/sign-in.tsx` / `sign-up.tsx`: replace the placeholders with real RHF + Zod forms (both already dependencies), shadcn `Input`/`Button`, Spanish copy, a link between the two.
-- New pathless layout `src/routes/_authed.tsx`, guarding everything that needs a user:
-
-```ts
-export const Route = createFileRoute("/_authed")({
-  beforeLoad: async ({ location }) => {
-    const { data } = await client.auth.getSession();
-    if (!data?.session) {
-      throw redirect({ to: "/auth/sign-in", search: { redirectTo: location.href } });
-    }
-    return { user: data.user };
-  },
-});
-```
-
-- Move `index.tsx`, `search.tsx`, `notifications.tsx`, `my-profile/index.tsx` and `plans/**` under `_authed/`. **This is new behaviour** — every route is public today.
-- Session in components: `const { user } = Route.useRouteContext()` inside guarded routes; outside them, a `useSession()` hook in `src/lib/session.ts` (wrapping `client.auth.getSession()` with `useSyncExternalStore`; if the adapter exposes its own session hook in the installed version, use that and delete the wrapper).
-- `src/routes/__root.tsx` loses `ClerkProvider`/`ClerkLoaded`; the Toaster and `Outlet` stay.
-
-### 4.4 Profile bootstrap
-
-`profiles.user_id` is an FK, so the row must exist before anything else is created. After sign-up (and on the first `getSession()` when there is no profile), insert `{ user_id, username }` from the session: `ensureProfile()` in `src/lib/profile.ts`, called by the `_authed` layout. No trigger on `neon_auth."user"` — keeps the code off a managed schema's internals.
-
-**Exit criteria:** sign up → profile row created → sign in → session survives reload → sign out → guarded route redirects to sign-in.
-
----
-
-## 5. Phase 3 — SPA shell: drop TanStack Start
-
-The app becomes a static bundle served by Vercel. No `src/start.tsx`, no `@tanstack/react-start`, no `createServerFn`, no `Scripts`/`HeadContent`.
+The app becomes a static bundle served by Vercel. No `src/start.tsx`, no `@tanstack/react-start`, no `createServerFn`, no `Scripts`/`HeadContent`. **Clerk is still in place at the end of this phase** — `ClerkProvider` stays in `__root.tsx` until phase 3 swaps it for Better Auth UI, so the screens keep working between phases.
 
 | Today | After |
 | --- | --- |
 | `src/start.tsx` | **deleted** |
 | `vite.config.ts` → `tanstackStart()` | `tanstackRouter({ target: "react", autoCodeSplitting: true })` |
-| (no HTML entry) | `index.html` with `<div id="root">` and `<title>Weekendly</title>` |
-| (no bootstrap) | `src/main.tsx` — `QueryClient`, `RouterProvider` |
+| (no HTML entry) | `index.html` with `<div id="root">`, `lang="es"`, `<title>Weekendly</title>` |
+| (no bootstrap) | `src/main.tsx` — `QueryClientProvider` + `RouterProvider` |
 | `src/router.tsx` | `createRouter({ routeTree, context: { queryClient }, scrollRestoration: true })` + `Register` augmentation |
-| `src/routes/__root.tsx` | `createRootRoute({ component })` → `Outlet` + `<Toaster />`; no `HeadContent`/`Scripts` |
-| package scripts `dev/build/start` | `dev` = `vite`, `build` = `vite build`, `preview` = `vite preview` |
-| `vercel.json` `dist/client` | `dist` + SPA rewrite |
+| `src/routes/__root.tsx` | `createRootRoute({ component })` → `Outlet` + `<Toaster />`; no `HeadContent`/`Scripts`; `ClerkProvider` stays until phase 3 |
+| package scripts `dev/build/start` | `dev` = `vite`, `build` = `vite build`, `preview` = `vite preview`; `start` deleted |
+| `vercel.json` `dist/client`, npm | `dist` + SPA rewrite, Bun |
+| `package-lock.json` | **deleted** (Bun only) |
 
 ```ts
 // src/lib/query-client.ts
@@ -486,38 +451,182 @@ export default defineConfig({
 
 Notes:
 
-- Route files keep `createFileRoute("/path")({ component })` — same plugin, only the Start plugin is gone. `src/routeTree.gen.ts` is still generated, still never hand-edited.
+- Route files keep `createFileRoute("/path")({ component })` — same plugin, only the Start plugin is gone. `src/routeTree.gen.ts` is still generated, still never hand-edited; the current one imports `./start.tsx`, so the first `bun run dev`/`bun run build` after this phase regenerates it (delete the stale file or let the plugin overwrite it).
+- `package.json`: **done in the stack upgrade** — `@neon/neon-js`, `@tanstack/react-router` and `@tanstack/react-query` are dependencies, `@neondatabase/neon-js` and `@tanstack/router-plugin` are devDependencies. Phase 2 only removes `@tanstack/react-start` and the `start` script.
 - `head` is no longer a route option: document title and meta live in `index.html`. A small `useDocumentTitle()` hook covers per-route titles if wanted.
 - `generateAPIUrl` in `src/lib/utils.ts` goes away with `src/server/**`; the Function URL is an env var (§7).
+- `index.html` loads `/src/main.tsx` with `<script type="module">`, sets `lang="es"` and the title/meta the root route used to emit via `head`.
+- `tsconfig.json` includes only `src`: add `functions` and `neon.ts` to `include` (or a second tsconfig for them) so the Function and the policy are typechecked too.
 - One static asset graph, no SSR: the app is unusable with JS disabled and is not indexable. Accepted — it's a signed-in app.
+- The agent does not run dev/build; `bun run dev` (Brayan) regenerates `routeTree.gen.ts` and serves the SPA on `http://localhost:5173`.
+
+**Exit criteria:** `bun run dev` serves `index.html`, a deep link to `/plans/plan/<id>` reloads correctly, no `@tanstack/react-start` import is left, and `dist` contains no server output.
 
 ---
 
-## 6. Phase 4 — TanStack Query for server state, Zustand for UI
+## 5. Phase 3 — Auth: Managed Better Auth + Better Auth UI
 
-Server state moves out of Zustand entirely:
+**Prerequisite done (stack upgrade):** React 19.3.1, Tailwind 4.3.5 (`@tailwindcss/vite`, `tw-animate-css`, CSS-first), Zod 4.6.7, `better-auth` ~1.7.16, `@better-auth-ui/*` 1.7.36, `@tanstack/react-query` 5.108.9 and `@tanstack/react-form` 1.33.6 are installed; `components.json` points shadcn at `src/styles/global.css` (Tailwind 4). `bun install` still needs to be run by Brayan to pick the lockfile up. Phase 3 itself only adds the copied components and wires auth.
+
+### 5.1 Client (`src/lib/neon.ts`, replaces `src/lib/supabase.ts`)
+
+```ts
+import { createClient } from "@neon/neon-js";
+import { BetterAuthReactAdapter } from "@neon/neon-js/auth/react/adapters";
+import type { Database } from "~/types/public.types";
+
+const url = import.meta.env.VITE_NEON_URL; // https://ep-xxx.<region>.neon.tech/neondb
+if (!url) throw new Error("Missing VITE_NEON_URL. Set it in your .env");
+
+export const client = createClient<Database>(url, {
+  auth: { adapter: BetterAuthReactAdapter() },
+});
+```
+
+One client, one URL: the SDK derives the `neonauth` and `apirest` hosts from it. `client.auth` is the Better Auth client surface with React hooks (`useSession`, etc.) and `client.from()`/`client.rpc()` attach the session JWT automatically. The Auth UI reference passes a client from `createAuthClient()` in `@neon/auth`; `client.auth` is that same surface. If the installed versions' `AuthProvider`/`useSession` types reject `client.auth`, add `VITE_NEON_AUTH_URL` and a `createAuthClient` from `@neon/neon-js/auth` for the UI only and flag it — two clients means two session caches.
+
+### 5.2 Install and routes
+
+```bash
+bunx shadcn@latest add @better-auth-ui/auth @better-auth-ui/user-button
+bun add better-auth@~1.7.12   # align with @neon/auth, as the docs note
+```
+
+- The CLI writes the auth components to `src/components/auth/` (`auth-provider.tsx`, `auth.tsx`, `auth-redirect.tsx`, ...) and their primitives to `src/components/ui/`. Keep `src/components/auth/**` and `src/components/ui/**` as shared UI, outside `features/`.
+- `src/routes/auth/$path.tsx` (replaces `sign-in.tsx`/`sign-up.tsx`): renders `<Auth path={path} />` in the centered layout. It serves `sign-in`, `sign-up`, `sign-out`, `forgot-password`, `reset-password` and `/auth/redirect`.
+- In the copied `auth-redirect.tsx`, apply the redirect check: `window.location.replace(action.to.startsWith("//") ? "/" : action.to)`.
+- Password reset and email verification are **out of scope for now** (no mail provider). `AuthProvider` gets `emailAndPassword={{ requireEmailVerification: false }}`; the forgot-password view renders but won't send mail until a provider is configured.
+- OAuth is off: pass `socialProviders={[]}` to `AuthProvider`.
+
+### 5.3 Root, guard and profile
+
+`src/routes/__root.tsx`: drop `ClerkProvider`/`ClerkLoaded`; wrap `Outlet` + sonner `Toaster` in the copied `AuthProvider`:
+
+```tsx
+const authClient = client.auth;
+
+function Root() {
+  const router = useRouter();
+  return (
+    <AuthProvider
+      authClient={authClient}
+      emailAndPassword={{ requireEmailVerification: false }}
+      socialProviders={[]}
+      navigate={({ to, replace }) => {
+        const path = getSafeRedirectTo(to, window.location.origin);
+        void router.navigate({ href: path.startsWith("//") ? "/" : path, replace });
+      }}
+      Link={RouterLink}
+      redirectTo="/"
+    >
+      <Outlet />
+      <Toaster position="top-center" ... />
+    </AuthProvider>
+  );
+}
+```
+
+`RouterLink` is the small adapter from the Neon quickstart: it turns `href` (with query/hash) into TanStack Router `to`/`search`/`hash`.
+
+Guard: pathless `src/routes/_authed.tsx` — the layout component uses the session hook and waits for the query to settle:
+
+```tsx
+function AuthedLayout() {
+  const { data: session, isFetching } = useSession(client.auth);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const signedOut = !session && !isFetching;
+
+  useEffect(() => {
+    if (signedOut) {
+      void navigate({
+        to: "/auth/$path",
+        params: { path: "sign-in" },
+        search: { redirectTo: location.href },
+      });
+    }
+  }, [signedOut, navigate, location.href]);
+
+  if (!session) return <Spinner />; // no flash of the sign-in page while the session loads
+  return <Outlet />;
+}
+```
+
+- Don't use `useAuthenticate` here: it redirects while a stale signed-out result refetches, which sends the new user back to sign-in right after sign-up. `signedOut = !session && !isFetching` is the documented pattern.
+- Move `index.tsx`, `search.tsx`, `notifications.tsx`, `my-profile/index.tsx` and `plans/**` under `_authed/`. **This is new behaviour** — every route is public today. `/auth/*` stays outside the guard.
+- Screens read the session with `useSession(client.auth)` directly; no hand-rolled session store and no session in route context.
+- Auth methods **throw**; narrow with `isAuthError(error)` from `@neon/neon-js/auth` when calling them directly. Better Auth UI reports its own errors as toasts; keep the sonner `Toaster` mounted once in the root.
+- Header: keep the avatar button → `/my-profile`; add Sign Out on `/my-profile` (`await client.auth.signOut()`, then navigate to `/auth/sign-in`). `<UserButton>` is available if we want its menu instead; it doesn't link to `/my-profile` (`hideSettings` hides the Settings link).
+- Profile bootstrap: `profiles.user_id` is an FK, so the row must exist before anything else is created. `useEnsureProfile()` lives in `features/profiles/api/queries.ts` (mutation inserting `{ user_id, username }` with `on conflict (user_id) do nothing`) and is called from the `_authed` layout when `session?.user` exists. `username` comes from `session.user.name` (or the email local part); if the unique constraint trips, retry with a `_` + 4 random chars. No trigger on `neon_auth."user"` — keeps the code off a managed schema's internals.
+
+**Exit criteria:** sign up at `/auth/sign-up` → profile row created → session survives reload → sign out at `/my-profile` → guarded route redirects to `/auth/sign-in?redirectTo=…` → no `@clerk/clerk-react` import left.
+
+---
+
+## 6. Phase 4 — Features: `features/<name>/` with TanStack Query + Zustand
+
+Server state moves out of Zustand entirely and the code moves into the feature layout from `AGENTS.md` §9. There is no `src/queries/` and no top-level `src/stores/` — every domain owns its `api/`, `components/`, `stores/` and `index.tsx`; routes import only `features/<name>`.
 
 ```
 src/
-  queries/            queries + mutations per domain (plans, profiles, comments, invitations)
-  stores/
-    ui.ts             filters, selected category, dialog flags, drafts
+  components/ui/        shadcn primitives (shared, unchanged)
   lib/
-    neon.ts           Neon client (auth + Data API)
-    api.ts            Function calls (upload, reniec, feedback)
-    session.ts        useSession()
-    profile.ts        ensureProfile()
+    neon.ts             Neon client (auth + Data API)
+    api.ts              Neon Function calls (upload, reniec, feedback)
+    query-client.ts     QueryClient
+    utils.ts            cn, capitalize
+  routes/               thin route files; only feature index files are imported
+  styles/               global.css
+  types/                generated public.types.ts + aliases
+  router.tsx / main.tsx / routeTree.gen.ts
+features/
+  plans/
+    api/
+      types.ts          Plan aliases, PlanFilters, PlanStatus, Category
+      services.ts       row → UI shape (dates, categories, creator embed)
+      queries.ts        feed/search/detail/participants/comments + create/update/delete/join/leave/report
+      schemas.ts        create/edit plan Zod schema
+    components/         PlanCard, ReportPlan, PeopleJoined, AddComment, screens (Home, Search, Detail, Create)
+    stores/             selectedCategory, searchDraft, dialog flags, resetFilters
+    index.tsx
+  profiles/
+    api/                types.ts, services.ts, queries.ts (profile, useEnsureProfile, update), schemas.ts
+    components/         MyProfile, Profile, edit sheet
+    stores/             UI only
+    index.tsx
+  notifications/
+    api/                types.ts, services.ts, queries.ts (pending invitations, accept RPC, reject, create)
+    components/         NotificationItem, Invite
+    index.tsx
 ```
 
-Query keys, one factory per domain:
+Mapping:
+
+| Feature | Routes | What it owns |
+| --- | --- | --- |
+| `features/plans` | `/`, `/search`, `/plans/plan/$id`, `/plans/create` | feed query + filters, search, plan detail, comments, join/leave/report, participants, create/edit form |
+| `features/profiles` | `/my-profile`, `/plans/profile/$id` | current profile, public profile, `useEnsureProfile`, profile update, image upload via `uploadImage()` |
+| `features/notifications` | `/notifications` | pending invitations, accept (`accept_invitation` RPC), reject, create invitation |
+
+Rules:
+
+- `queries.ts` is the only caller of `client.from()` / `client.rpc()`; components read `useQuery`/`useMutation` hooks only. `src/lib/api.ts` (Neon Function) is called from `queries.ts`, never from components.
+- `services.ts` transforms rows into the UI shape and never imports `queries.ts` (data flows `services → queries → components`).
+- `types.ts` re-exports `Tables` / `TablesInsert` from `src/types/public.types.ts`; UI-only shapes (`PlanFilters`, `ReniecResponse`) stay hand-written there.
+- `stores/` holds UI state only (`selectedCategory`, `searchDraft`, dialog flags) — no rows, no arrays of plans/profiles.
+- `index.tsx` is the only file routes import. `src/components/*.tsx` and `src/stores/**` are emptied into the features and deleted.
+- `staleTime: 30_000` and `retry: 1` are global defaults; per-query overrides only when a screen needs it.
+
+Examples (query key factory, feed, join RPC, invitations embed):
 
 ```ts
-// src/queries/plans.ts
+// features/plans/api/queries.ts
 export const planKeys = {
   all: ["plans"] as const,
   list: (f?: PlanFilters) => [...planKeys.all, "list", f ?? {}] as const,
   detail: (id: string) => [...planKeys.all, "detail", id] as const,
   participants: (id: string) => [...planKeys.all, "participants", id] as const,
+  comments: (id: string) => [...planKeys.all, "comments", id] as const,
 };
 
 export const plansQueryOptions = (f: PlanFilters = {}) =>
@@ -531,14 +640,10 @@ export const plansQueryOptions = (f: PlanFilters = {}) =>
       if (f.location) q = q.ilike("location", `%${f.location.trim()}%`);
       const { data, error } = await q.order("date", { ascending: true });
       if (error) throw error;
-      return data satisfies Plan[];
+      return toPlans(data); // services.ts
     },
   });
-```
 
-Mutations write through the RPCs from `0003` and patch the cache:
-
-```ts
 export function useJoinPlan() {
   const qc = useQueryClient();
   return useMutation({
@@ -558,39 +663,23 @@ export function useJoinPlan() {
 
 | Today | After |
 | --- | --- |
-| `usePlans.fetchPlans` + `filteredPlans` | `useQuery(plansQueryOptions(filters))` in `index.tsx`; filters are part of the query key, not a second store array |
-| `usePlans.getPlanById` | `useQuery(planQueryOptions(id))` in `plans/plan/$id` |
-| `usePlans.getParticipants` | `useQuery(participantsQueryOptions(id))`, `enabled` while the dialog is open |
+| `usePlans.fetchPlans` + `filteredPlans` | `useQuery(plansQueryOptions(filters))`; filters are the query key, not a second array |
+| `usePlans.getPlanById` / `getParticipants` | `useQuery(planQueryOptions(id))` / `useQuery(participantsQueryOptions(id))` (`enabled` while the dialog is open) |
 | `usePlans.createPlan/updatePlan/deletePlan` | `useMutation` + `invalidateQueries({ queryKey: planKeys.all })` |
 | `usePlans.joinPlan/leavePlan/reportPlan` | `client.rpc("join_plan" \| "leave_plan" \| "report_plan")` in mutations |
-| `useInvitations.getInvitationsByUserId` | `useQuery(invitationsQueryOptions())` |
-| `useInvitations.acceptInvitation` | `client.rpc("accept_invitation", { p_invitation_id })` |
-| `useInvitations.rejectInvitation/createInvitation` | `.update` / `.insert` inside mutations |
-| `useComments.getCommentsByPlanId/createComment` | `useQuery`/`useMutation`; keep `.limit(10)` and the `profiles` embed |
-| `useSearch.search` + `results` | folded into the feed query's filters; `setSearchToNull` becomes `resetFilters()` in the UI store |
-| `useProfiles.*` | `useQuery(profileQueryOptions(id))`, `useMutation` for updates |
+| `useInvitations.*` | `features/notifications/api/queries.ts`: `useQuery` for pending, `client.rpc("accept_invitation")` for accept, `.update`/`.insert` for reject/create |
+| `useComments.*` | folded into `features/plans/api/queries.ts`; keep `.limit(10)` + the `profiles` embed |
+| `useSearch.*` | feed query filters; `setSearchToNull` → `resetFilters()` in `features/plans/stores/` |
+| `useProfiles.*` | `features/profiles/api/queries.ts` (`useEnsureProfile`, profile query, update mutation) |
 
-Zustand, UI state only:
+Shape notes:
 
-```ts
-// src/stores/ui.ts
-interface UiState {
-  selectedCategory: string | null;
-  searchDraft: { location: string; date?: string; categories: string[] };
-  setSelectedCategory: (c: string | null) => void;
-  setSearchDraft: (d: Partial<UiState["searchDraft"]>) => void;
-  resetFilters: () => void;
-}
-```
+- Invitation embeds keep the FK hints from today's store: `sender:profiles!invitations_sender_id_fkey(*)`, `receiver:profiles!invitations_receiver_id_fkey(*)`. Plans use `profiles:creator_id(*)`.
+- `plans.date` is now `timestamptz`: write ISO strings, read with `new Date(plan.date)`; search sends `from`/`to` bounds (`gte`/`lte`), not `eq`.
+- `createPlan` sets `creator_id` from the session user id and `status: "activo"`; keep today's `participants` behaviour (the creator is not auto-added unless the UI already does it).
+- Category chips currently map ids `"1".."8"` to names inside the store; the mapping moves to `features/plans/api/types.ts` or the UI store — the query takes names (`categories`).
 
-Rules:
-
-- Components read data with `useQuery`/`useSuspenseQuery` and never call `client.from(...)` themselves — that keeps the `AGENTS.md` rule (`db → services → queries → components`) intact in the new layout.
-- `staleTime: 30_000` and `retry: 1` globally; today every mount refetches and shows spinners, which this replaces.
-- `src/stores/usePlans.ts`, `useProfiles.ts`, `comments.ts`, `search.ts`, `useInvitations.ts` are deleted; `src/stores/index.ts` exports the UI store.
-- Toasts stay where they are today: success/error in mutation callbacks, Spanish copy, `console.error` for the detail.
-
-**Exit criteria:** no `supabase` import left, no data-holding Zustand store left, and every screen works off the Data API + RPCs.
+**Exit criteria:** no `supabase` import left, no data-holding Zustand store left, no `src/stores` or `src/queries` folder left, every route imports only `features/<name>`, and every screen works off the Data API + RPCs.
 
 ---
 
@@ -604,8 +693,18 @@ Without TanStack Start, `src/server/cloudinary.ts`, `src/server/reniec.ts` and `
 import { defineConfig } from "@neon/config/v1";
 
 export default defineConfig({
+  auth: true,     // Managed Better Auth; dataApi: true requires it
+  dataApi: true,   // authProvider: "neon" (Neon Auth) by default
   functions: {
-    api: { name: "Weekendly API", source: "./functions/api.ts" },
+    api: {
+      name: "Weekendly API",
+      source: "./functions/api.ts",
+      env: {
+        API_RENIEC_TOKEN: { value: process.env.API_RENIEC_TOKEN, required: true },
+        NOTION_API_KEY: { value: process.env.NOTION_API_KEY, required: true },
+        NOTION_DATABASE_ID: { value: process.env.NOTION_DATABASE_ID, required: true },
+      },
+    },
   },
   buckets: {
     "weekendly-public": { access: "public_read" },
@@ -613,7 +712,7 @@ export default defineConfig({
 });
 ```
 
-`neon deploy` provisions the bucket and the function and injects `DATABASE_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `NEON_AUTH_JWKS_URL` and `NEON_AUTH_BASE_URL` at runtime. No storage or auth credentials in `.env`. `neon functions get api` prints the `invocation_url`.
+Run `neon deploy --env .env` (that `--env` takes a `.env` file path; it loads the file before the policy is evaluated). It provisions Auth, the Data API, the bucket and the function and injects `DATABASE_URL`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_ENDPOINT_URL_S3`, `AWS_REGION`, `NEON_AUTH_JWKS_URL` and `NEON_AUTH_BASE_URL` at runtime. No storage or auth credentials in `.env`. The function's own secrets are declared in `env` (resolved at deploy time, write-only by default) rather than passed with flags; `neon functions deploy api --src functions/api.ts --env KEY=VALUE` (that one takes `KEY=VALUE` pairs) also works. `neon functions get api` prints the `invocation_url`.
 
 ### 7.2 `functions/api.ts`
 
@@ -633,7 +732,8 @@ const s3 = new S3Client({
   requestChecksumCalculation: "WHEN_REQUIRED",
 });
 
-const ALLOWED_ORIGINS = new Set(["http://localhost:3000", "https://<production-origin>"]);
+// Vite's default dev origin is http://localhost:5173 — change it if vite.config sets another port.
+const ALLOWED_ORIGINS = new Set(["http://localhost:5173", "https://<production-origin>"]);
 const app = new Hono();
 
 app.use("*", async (c, next) => {
@@ -753,7 +853,7 @@ The token is read at call time — it expires in ~15 minutes and the SDK refresh
 
 ### 7.4 Deletions and limits
 
-- Delete `src/server/cloudinary.ts`, `src/server/reniec.ts`, `src/server/feedback.ts`, `src/server/profile.ts` (the Clerk Backend API is pointless now) and the `CLOUDINARY_*`, `CLERK_*` variables.
+- Delete `src/server/cloudinary.ts`, `src/server/reniec.ts`, `src/server/feedback.ts`, `src/server/profile.ts` (the Clerk Backend API is pointless now) and the `CLOUDINARY_*`, `CLERK_*` variables. `API_RENIEC_TOKEN` and `NOTION_*` move to the function's `env` in `neon.ts` (§7.1).
 - Callers land with the forms that need them: `/upload` with the `/plans/create` form and profile editing, `/reniec` with onboarding, `/feedback` with wherever feedback lives today. None of those screens exist yet, so this phase can ship before its first caller.
 - `public_read` bucket: plan/profile images are public by design, URLs stable and cacheable. Anything sensitive later goes to a private bucket with presigned `GetObject` URLs.
 - Cap 8 MB client-side too: reject in the form before uploading.
@@ -818,6 +918,7 @@ export interface ReniecResponse {
 ```
 
 - `src/database.types.ts` (Supabase) is deleted; `src/types/public.types.ts` replaces it and is committed.
+- Install `@neon/neon-js` for the app; `@neondatabase/neon-js` stays in `devDependencies` only — the app never imports it, and today `package.json` has `@neondatabase/neon-js` in `dependencies`, which is the wrong package for the app.
 - `client = createClient<Database>(…)` gives autocomplete and result inference in every `queryFn`.
 - Nested embeds keep their shape: `select("*, profiles:creator_id(*)")` types `profiles` on the row, so components keep using `plan.profiles?.username`.
 - Expect fallout from `date` becoming a `timestamptz` (serialized as an ISO **string**) and from columns that are now non-nullable: fix the call sites, never by loosening the generated file.
@@ -836,24 +937,29 @@ Delete:
 | all of `src/server/**` | no server functions; moved to the Neon Function |
 | `src/lib/supabase.ts` | replaced by `src/lib/neon.ts` |
 | `src/database.types.ts` | replaced by `src/types/public.types.ts` |
-| `src/stores/usePlans.ts`, `useProfiles.ts`, `comments.ts`, `search.ts`, `useInvitations.ts` | replaced by `src/queries/**` |
+| `src/stores/usePlans.ts`, `useProfiles.ts`, `comments.ts`, `search.ts`, `useInvitations.ts` | replaced by `features/*/api/queries.ts` (UI state moves to `features/*/stores/`) |
+| `src/components/*.tsx` (PlanCard, ReportPlan, PeopleJoined, AddComment, NotificationItem, Invite, ...) | moved into their feature's `components/`; `src/components/ui/**` and `src/components/auth/**` stay shared |
+| `src/routes/auth/sign-in.tsx`, `sign-up.tsx` | replaced by `src/routes/auth/$path.tsx` (Better Auth UI `<Auth>`) |
 | `schema.ts`, `db.ts`, `drizzle.config.ts`, `migrations/` | no Drizzle |
 | `supabase/.temp/**` | no Supabase |
+| `package-lock.json` | stale npm lockfile; Bun only |
+| `rules/backend.md`, `rules/windsurf.md`, `.windsurfrules` | still say Supabase/Clerk (`.windsurfrules` is gitignored; update or drop) |
 
-Dependencies: remove `@supabase/supabase-js`, `@clerk/clerk-react`, `@tanstack/react-start`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`. Add `@tanstack/react-query` and `@tanstack/router-plugin`; keep `@tanstack/react-router`, `vite`, `react`. Function-only (never in the app bundle): `@neon/config`, `@neon/functions`, `hono`, `jose`, `@aws-sdk/client-s3`.
+Dependencies: remove `@supabase/supabase-js`, `@clerk/clerk-react`, `@tanstack/react-start`, `drizzle-orm`, `drizzle-kit`, `@neondatabase/serverless`. Add `@neon/neon-js`, `@tanstack/react-router` (a dependency of its own now — today it is only transitive through `react-start`) and `@tanstack/react-query`; add `@tanstack/router-plugin` as a devDependency; move `@neondatabase/neon-js` from dependencies to devDependencies (it is only the `gen-types` CLI). If Better Auth UI is used (open decision for phase 3): `bunx shadcn@latest add @better-auth-ui/auth @better-auth-ui/user-button` installs `@better-auth-ui/react`, `@better-auth-ui/core` and TanStack Query — then align `better-auth@~1.7.12` with `@neon/auth`, and expect the React 19 + Tailwind 4 + Zod 4 upgrade. Function-only (never in the app bundle): `@neon/config` (for `neon.ts`), `@neon/functions` (only for its runtime helpers — `waitUntil`, `attachDatabasePool`, triggers; not needed for plain Hono routes), `hono`, `jose`, `@aws-sdk/client-s3`.
 
 `.env.example`:
 
 ```dotenv
 # Browser
-VITE_NEON_URL=            # https://ep-xxx.<region>.neon.tech/neondb
+VITE_NEON_URL=            # https://ep-xxx.<region>.neon.tech/neondb — derives Auth + Data API URLs
 VITE_NEON_API_URL=         # invocation_url of the `api` Neon Function
+# VITE_NEON_AUTH_URL=      # only if AuthProvider rejects `client.auth` (phase 3 fallback)
 
 # Local only — never VITE_, never committed. Used by gen-types.
 DATABASE_URL_UNPOOLED=
 ```
 
-The Function's own secrets (`API_RENIEC_TOKEN`, `NOTION_*`) are set at deploy time (`neon functions deploy api --src functions/api.ts --env KEY=…`), and `CLERK_*` / `CLOUDINARY_*` disappear with their code. Update `README.md`, `AGENTS.md` §0 and its connection-flow section, and `PROJECT.md` (stack, routes, data model, env) in the same PR.
+The Function's own secrets (`API_RENIEC_TOKEN`, `NOTION_*`) are declared in the function's `env` in `neon.ts` (§7.1) — or set at deploy time with `neon functions deploy api --src functions/api.ts --env KEY=…` — and `CLERK_*` / `CLOUDINARY_*` disappear with their code. `AGENTS.md` is updated with the decisions; `PROJECT.md` (routes, features layout, auth client, env) and `README.md` are updated in this phase, including dropping their "migration in progress" / "Known state" notes and `package-lock.json`. `rules/backend.md`, `rules/windsurf.md` and `.windsurfrules` are left as-is (decision) — they still mention Supabase; `.windsurfrules` is gitignored and ignored by the project tooling.
 
 ---
 
@@ -864,8 +970,9 @@ Run against a Vercel preview of the branch:
 | Flow | Checks |
 | --- | --- |
 | Bundle | no server output in `dist`, a deep link to `/plans/plan/<id>` reloads correctly (SPA rewrite), no `createServerFn` left in the graph |
-| Sign-up | duplicate email rejected, weak password rejected, profile row created by `ensureProfile` |
-| Sign-in / out | session survives reload, guard redirects signed-out users, `redirectTo` honoured |
+| Sign-up | duplicate email rejected, weak password rejected, Auth UI toasts in Spanish, profile row created by `useEnsureProfile` |
+| Sign-in / out | session survives reload, guard redirects signed-out users, `redirectTo` honoured, `/auth/redirect` rejects `//` targets, sign-out lands on `/auth/sign-in` |
+| Features layout | no route imports anything from `features/<name>` except `index.tsx`; no `src/queries` or `src/stores` |
 | Feed | only `activo` plans, ordered by `date`, a category change alters the query key and refetches |
 | Search | location `ilike`, category `overlaps`, date range on the new `timestamptz` |
 | Plan detail | organizer link, participants dialog, comments (10 newest), optimistic join patches the cache |
@@ -888,13 +995,23 @@ Run against a Vercel preview of the branch:
 | Types drift because regeneration is manual | Regenerate as the last step of phase 1 and after every later schema change; a stale `public.types.ts` fails at typecheck, which is the only guard |
 | JWT lifespan ~15 min | Read the token at call time from `getSession()`; never store it in Zustand/localStorage |
 | Secrets have nowhere to hide in a SPA | Only two `VITE_*` values exist; every secret lives in the Neon Function; grep `dist` for `TOKEN`/`AWS_` in QA |
-| No SSR: no SEO, no server redirect, blank page if the bundle fails | Accepted. `index.html` holds the title/meta; the guard is client-side and shows a spinner while `getSession()` resolves |
+| Data API doesn't support IP Allow or Private Networking | Don't enable either on the project — Data API requests aren't restricted by them and the API won't enable while they're on |
+| Data API doesn't support Postgres 19 yet | Create the project on Postgres 18 (or earlier) |
+| Trusted origin mismatch (Vite serves on 5173, docs say 3000) | Add the real dev origin with `neon neon-auth domain add`; otherwise sign-in redirects and verification links fail |
+| `public_read` bucket access can't be changed later | Let `neon.ts` create the bucket as `public_read`; don't create it in the Console as `private` first |
+| `tsconfig.json` excludes `functions/` and `neon.ts` | Add them to `include` (or a second tsconfig) so the Function and `neon.ts` are typechecked too |
+| Generated embed typing differs from the Supabase types | Keep `select("*, profiles:creator_id(*)")` semantics; if `gen-types` names the relation differently, fix the call sites, never the generated file |
+| Session cache is stale right after sign-up | The `_authed` guard uses `signedOut = !session && !isFetching` from `useSession`, not `useAuthenticate`, and renders a spinner while the session loads; don't redirect on one signed-out read |
+| Better Auth UI needs React 19.2.6+, Tailwind 4.3.2+, Zod 4.4.3+ | Decide before phase 3: upgrade React/Tailwind/Zod (+ RHF resolvers and component peers) or keep the current stack with custom RHF + Zod auth forms |
+| `AuthProvider` expects `createAuthClient()` from `@neon/auth` | Pass `client.auth` from `@neon/neon-js` (same surface). If types reject it, add `VITE_NEON_AUTH_URL` + a `createAuthClient` for the UI only and flag the split session cache |
+| `better-auth` version skew (`shadcn add` installs `latest`) | Run `bun add better-auth@~1.7.12` after the last `shadcn add`, matching `@neon/auth` |
+| No SSR: no SEO, no server redirect, blank page if the bundle fails | Accepted. `index.html` holds the title/meta; the guard is client-side and shows a spinner while the session resolves |
 | Concurrent `participants` writes | All writes go through the `security definer` RPCs; direct updates to `participants`/`reports` are not granted |
 | `date` type change ripples through queries and UI | Do it in `0001`, not later; `new Date(plan.date)` keeps working with ISO strings, and filters become `gte`/`lte` |
 | Array-based `participants` is still denormalized | RPCs make writes atomic; a join table is the eventual fix, out of scope |
 | Region limits for Functions/Object Storage | Pick `aws-us-east-2`/`us-east-1`/`eu-central-1`/`ap-southeast-1` at project creation; a later move means a new project |
 | `public_read` bucket is readable by anyone with the URL | Intentional for plan/profile images; sensitive files go to a separate private bucket with presigned URLs |
-| Two auth systems in the tree during the migration | Do phase 2 on the branch and delete Clerk in the same PR that flips the routes |
+| Two auth systems in the tree during the migration | Phase 2 keeps `ClerkProvider` while Start is dropped; phase 3 swaps Clerk for Better Auth UI and moves the routes under `_authed` in the same step |
 
 ---
 
@@ -902,25 +1019,27 @@ Run against a Vercel preview of the branch:
 
 | Phase | Scope | Estimate |
 | --- | --- | --- |
-| 0 | Prep, Neon project, auth + Data API settings, `neon link` | 0.5 d |
+| 0 | Remaining prep: trusted origin, CORS, `.gitignore` (`neon link` and services are done) | 0.25 d |
 | 1 | The four SQL files, schema cache, first `gen-types` | 0.75 d |
-| 2 | Auth client, sign-in/up forms, `_authed` guard, `ensureProfile` | 0.75 d |
-| 3 | SPA shell: `index.html`, `main.tsx`, router, vite/vercel config, drop Start | 0.5 d |
-| 4 | TanStack Query queries + mutations, Zustand UI store | 1.5 d |
+| 2 | SPA shell: `index.html`, `main.tsx`, router, vite/vercel config, drop Start | 0.5 d |
+| 3 | Auth: Neon client, Better Auth UI, `/auth/$path`, `_authed` guard, `useEnsureProfile` (+ React 19/Tailwind 4/Zod 4 upgrade if chosen) | 1.0–1.5 d |
+| 4 | `features/`: plans, profiles, notifications; TanStack Query + UI stores; delete old stores/components | 2.0 d |
 | 5 | `neon.ts`, `functions/api.ts`, `src/lib/api.ts`, delete `src/server/**` | 1.0 d |
 | 6 | Regenerate types, aliases, call-site fallout | 0.5 d |
 | 7 | Cleanup, deps, env, docs | 0.5 d |
 | 8 | QA matrix on a preview | 0.5 d |
-| **Total** | | **~6.5 d** |
+| **Total** | | **~7–7.5 d** |
 
-Order: **1 → 2 → 3 → 4 → 6 → 5 → 7 → 8.** SQL first, then auth, then the SPA shell, then queries (they need the guard and the router context), then types (once the queries exist and their consumption shape is known), then the Function, then cleanup and QA.
+Order: **1 → 2 → 3 → 4 → 5 → 6 → 7 → 8**, pausing after each phase. SQL first (Brayan runs it and `gen-types`), then the SPA shell, then auth (needs the shell and the UI-stack decision), then the features (need the guard and the client), then the Function, then types aliases, then cleanup and QA.
 
 ---
 
 ## 13. Out of scope
 
 - Realtime subscriptions, presence, WebSockets.
-- OAuth providers, email verification, 2FA (email + password only).
+- OAuth providers, 2FA (email + password only).
+- Email verification and password reset — **decided out of scope for now**: no mail provider; `requireEmailVerification: false`, reset stays manual (the Auth UI's forgot-password view renders but won't send mail).
 - Migrating existing Supabase rows into Neon. **Decided: no data migration** — the Neon database starts empty, with fresh accounts and content (see "No data migration, fresh database").
 - A `participants` join table and any normalization beyond §3.1.
+- A feedback screen and RENIEC onboarding screen: the Function routes exist, their screens come later.
 - SSR, prerendering, or any server-side route in the app: the whole point is a static SPA plus one Neon Function.

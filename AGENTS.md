@@ -2,12 +2,12 @@
 
 ## 0. Project Stack
 
-- **App:** Vite + React 18 + TypeScript, **fully client-side SPA** (no SSR, no TanStack Start, no server routes)
+- **App:** Vite + React 19 + TypeScript, **fully client-side SPA** (no SSR, no TanStack Start, no server routes)
 - **Routing:** TanStack Router (file-based)
 - **Server state:** TanStack Query (queries + mutations)
 - **Client state:** Zustand (UI state only)
 - **Backend/DB:** Neon Data API — Postgres, schema `public`, RLS (`db/` holds the SQL, executed by hand)
-- **Auth:** Neon Managed Better Auth, email + password only
+- **Auth:** Neon Managed Better Auth, email + password only (Better Auth UI shadcn components)
 - **Files:** Neon Object Storage, through a Neon Function (`functions/api.ts`)
 - **Hosting:** Vercel (static `dist` + SPA rewrite)
 - **Others:** Shadcn UI, Tailwind CSS, React Hook Form + Zod, lucide-react, sonner
@@ -82,14 +82,14 @@ Not required for simple tasks (small fixes, isolated UI changes, refactors with 
 - Never put business logic inside components.
 - Use provided `@file` references. Never assume file paths.
 - **No server-side code.** The app is a static SPA: never add TanStack Start, `src/server/**`, `createServerFn`, or an API route to the app. The only backend is the Neon Function in `functions/api.ts`, and only for things that need a server-side secret (uploads, RENIEC, feedback).
-- **One data layer.** Components read data through TanStack Query hooks in `src/queries/**`; those hooks are the only callers of `client.from()` / `client.rpc()`. Nothing else imports the Neon client to query.
+- **One data layer.** Components read data through TanStack Query hooks in `features/<feature>/api/queries.ts`; those hooks are the only callers of `client.from()` / `client.rpc()`. Nothing else imports the Neon client to query. Calls to the Neon Function go through `src/lib/api.ts`, used only by feature queries/mutations.
 - **Zustand never holds server data.** Filters, selected category, dialog flags and form drafts only.
 
 ---
 
 ## 9. Feature-Isolated Architecture
 
-Feature code belongs under `features/`. Each feature maps to a navigation item or a distinct domain unit. The current code is not laid out this way yet — see the note at the end of this section.
+Feature code belongs under `features/`. Each feature maps to a navigation item or a distinct domain unit.
 
 ### Structure
 
@@ -127,5 +127,5 @@ This structure is stack-agnostic. Only the internals of `api/` change:
 | `services.ts` | Data transformers between the raw row and the UI shape |
 | `queries.ts`  | TanStack Query hooks — what components actually consume |
 
-Current code has no `features/` folder: components live in `src/components/`, routes in `src/routes/`, data access in `src/queries/` (once migrated), UI state in `src/stores/`. Move a domain into `features/` only when the task is to do so.
+The migration (`NEON-MIGRATION.md`, phase 4) moves the current code into `features/` now — plans (feed, search, detail, create, comments), profiles (my profile, public profile) and notifications (invitations). Shared code stays outside: shadcn primitives in `src/components/ui/`, copied auth components in `src/components/auth/`, clients in `src/lib/` (`neon.ts`, `api.ts`), routes in `src/routes/`.
 

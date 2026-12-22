@@ -18,7 +18,7 @@ export function PlanCard({ plan }: { plan: Plan; index?: number }) {
           className="absolute inset-0 w-full h-full object-cover"
         />
         <div
-          className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"
+          className="absolute inset-0 bg-linear-to-t from-black/80 to-transparent"
           style={{ background: "linear-gradient(transparent, rgba(0,0,0,0.8))" }}
         />
         <div className="absolute bottom-0 left-0 right-0 p-4 md:p-6">
