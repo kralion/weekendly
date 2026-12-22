@@ -9,95 +9,92 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as SearchRouteImport } from './routes/search'
-import { Route as NotificationsRouteImport } from './routes/notifications'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as MyProfileIndexRouteImport } from './routes/my-profile/index'
-import { Route as PlansCreateRouteImport } from './routes/plans/create'
-import { Route as AuthSignUpRouteImport } from './routes/auth/sign-up'
-import { Route as AuthSignInRouteImport } from './routes/auth/sign-in'
-import { Route as PlansProfileIdRouteImport } from './routes/plans/profile/$id'
-import { Route as PlansPlanIdRouteImport } from './routes/plans/plan/$id'
+import { Route as AuthedRouteImport } from './routes/_authed'
+import { Route as AuthedIndexRouteImport } from './routes/_authed/index'
+import { Route as AuthedNotificationsRouteImport } from './routes/_authed/notifications'
+import { Route as AuthedSearchRouteImport } from './routes/_authed/search'
+import { Route as AuthPathRouteImport } from './routes/auth/$path'
+import { Route as AuthedMyProfileIndexRouteImport } from './routes/_authed/my-profile/index'
+import { Route as AuthedPlansCreateRouteImport } from './routes/_authed/plans/create'
+import { Route as AuthedPlansPlanIdRouteImport } from './routes/_authed/plans/plan/$id'
+import { Route as AuthedPlansProfileIdRouteImport } from './routes/_authed/plans/profile/$id'
 
-const SearchRoute = SearchRouteImport.update({
-  id: '/search',
-  path: '/search',
+const AuthedRoute = AuthedRouteImport.update({
+  id: '/_authed',
   getParentRoute: () => rootRouteImport,
 } as any)
-const NotificationsRoute = NotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const IndexRoute = IndexRouteImport.update({
+const AuthedIndexRoute = AuthedIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedNotificationsRoute = AuthedNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedSearchRoute = AuthedSearchRouteImport.update({
+  id: '/search',
+  path: '/search',
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthPathRoute = AuthPathRouteImport.update({
+  id: '/auth/$path',
+  path: '/auth/$path',
   getParentRoute: () => rootRouteImport,
 } as any)
-const MyProfileIndexRoute = MyProfileIndexRouteImport.update({
+const AuthedMyProfileIndexRoute = AuthedMyProfileIndexRouteImport.update({
   id: '/my-profile/',
   path: '/my-profile/',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
-const PlansCreateRoute = PlansCreateRouteImport.update({
+const AuthedPlansCreateRoute = AuthedPlansCreateRouteImport.update({
   id: '/plans/create',
   path: '/plans/create',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
 } as any)
-const AuthSignUpRoute = AuthSignUpRouteImport.update({
-  id: '/auth/sign-up',
-  path: '/auth/sign-up',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthSignInRoute = AuthSignInRouteImport.update({
-  id: '/auth/sign-in',
-  path: '/auth/sign-in',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlansProfileIdRoute = PlansProfileIdRouteImport.update({
-  id: '/plans/profile/$id',
-  path: '/plans/profile/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const PlansPlanIdRoute = PlansPlanIdRouteImport.update({
+const AuthedPlansPlanIdRoute = AuthedPlansPlanIdRouteImport.update({
   id: '/plans/plan/$id',
   path: '/plans/plan/$id',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AuthedRoute,
+} as any)
+const AuthedPlansProfileIdRoute = AuthedPlansProfileIdRouteImport.update({
+  id: '/plans/profile/$id',
+  path: '/plans/profile/$id',
+  getParentRoute: () => AuthedRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
-  '/notifications': typeof NotificationsRoute
-  '/search': typeof SearchRoute
-  '/auth/sign-in': typeof AuthSignInRoute
-  '/auth/sign-up': typeof AuthSignUpRoute
-  '/plans/create': typeof PlansCreateRoute
-  '/my-profile/': typeof MyProfileIndexRoute
-  '/plans/plan/$id': typeof PlansPlanIdRoute
-  '/plans/profile/$id': typeof PlansProfileIdRoute
+  '/': typeof AuthedIndexRoute
+  '/notifications': typeof AuthedNotificationsRoute
+  '/search': typeof AuthedSearchRoute
+  '/auth/$path': typeof AuthPathRoute
+  '/plans/create': typeof AuthedPlansCreateRoute
+  '/my-profile/': typeof AuthedMyProfileIndexRoute
+  '/plans/plan/$id': typeof AuthedPlansPlanIdRoute
+  '/plans/profile/$id': typeof AuthedPlansProfileIdRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
-  '/notifications': typeof NotificationsRoute
-  '/search': typeof SearchRoute
-  '/auth/sign-in': typeof AuthSignInRoute
-  '/auth/sign-up': typeof AuthSignUpRoute
-  '/plans/create': typeof PlansCreateRoute
-  '/my-profile': typeof MyProfileIndexRoute
-  '/plans/plan/$id': typeof PlansPlanIdRoute
-  '/plans/profile/$id': typeof PlansProfileIdRoute
+  '/notifications': typeof AuthedNotificationsRoute
+  '/search': typeof AuthedSearchRoute
+  '/auth/$path': typeof AuthPathRoute
+  '/': typeof AuthedIndexRoute
+  '/plans/create': typeof AuthedPlansCreateRoute
+  '/my-profile': typeof AuthedMyProfileIndexRoute
+  '/plans/plan/$id': typeof AuthedPlansPlanIdRoute
+  '/plans/profile/$id': typeof AuthedPlansProfileIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
-  '/notifications': typeof NotificationsRoute
-  '/search': typeof SearchRoute
-  '/auth/sign-in': typeof AuthSignInRoute
-  '/auth/sign-up': typeof AuthSignUpRoute
-  '/plans/create': typeof PlansCreateRoute
-  '/my-profile/': typeof MyProfileIndexRoute
-  '/plans/plan/$id': typeof PlansPlanIdRoute
-  '/plans/profile/$id': typeof PlansProfileIdRoute
+  '/_authed': typeof AuthedRouteWithChildren
+  '/_authed/notifications': typeof AuthedNotificationsRoute
+  '/_authed/search': typeof AuthedSearchRoute
+  '/auth/$path': typeof AuthPathRoute
+  '/_authed/': typeof AuthedIndexRoute
+  '/_authed/plans/create': typeof AuthedPlansCreateRoute
+  '/_authed/my-profile/': typeof AuthedMyProfileIndexRoute
+  '/_authed/plans/plan/$id': typeof AuthedPlansPlanIdRoute
+  '/_authed/plans/profile/$id': typeof AuthedPlansProfileIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -105,137 +102,134 @@ export interface FileRouteTypes {
     | '/'
     | '/notifications'
     | '/search'
-    | '/auth/sign-in'
-    | '/auth/sign-up'
+    | '/auth/$path'
     | '/plans/create'
     | '/my-profile/'
     | '/plans/plan/$id'
     | '/plans/profile/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/notifications'
     | '/search'
-    | '/auth/sign-in'
-    | '/auth/sign-up'
+    | '/auth/$path'
+    | '/'
     | '/plans/create'
     | '/my-profile'
     | '/plans/plan/$id'
     | '/plans/profile/$id'
   id:
     | '__root__'
-    | '/'
-    | '/notifications'
-    | '/search'
-    | '/auth/sign-in'
-    | '/auth/sign-up'
-    | '/plans/create'
-    | '/my-profile/'
-    | '/plans/plan/$id'
-    | '/plans/profile/$id'
+    | '/_authed'
+    | '/_authed/notifications'
+    | '/_authed/search'
+    | '/auth/$path'
+    | '/_authed/'
+    | '/_authed/plans/create'
+    | '/_authed/my-profile/'
+    | '/_authed/plans/plan/$id'
+    | '/_authed/plans/profile/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
-  NotificationsRoute: typeof NotificationsRoute
-  SearchRoute: typeof SearchRoute
-  AuthSignInRoute: typeof AuthSignInRoute
-  AuthSignUpRoute: typeof AuthSignUpRoute
-  PlansCreateRoute: typeof PlansCreateRoute
-  MyProfileIndexRoute: typeof MyProfileIndexRoute
-  PlansPlanIdRoute: typeof PlansPlanIdRoute
-  PlansProfileIdRoute: typeof PlansProfileIdRoute
+  AuthedRoute: typeof AuthedRouteWithChildren
+  AuthPathRoute: typeof AuthPathRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/search': {
-      id: '/search'
-      path: '/search'
-      fullPath: '/search'
-      preLoaderRoute: typeof SearchRouteImport
+    '/_authed': {
+      id: '/_authed'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthedRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/notifications': {
-      id: '/notifications'
-      path: '/notifications'
-      fullPath: '/notifications'
-      preLoaderRoute: typeof NotificationsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/': {
-      id: '/'
+    '/_authed/': {
+      id: '/_authed/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+      preLoaderRoute: typeof AuthedIndexRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/notifications': {
+      id: '/_authed/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthedNotificationsRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/search': {
+      id: '/_authed/search'
+      path: '/search'
+      fullPath: '/search'
+      preLoaderRoute: typeof AuthedSearchRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/auth/$path': {
+      id: '/auth/$path'
+      path: '/auth/$path'
+      fullPath: '/auth/$path'
+      preLoaderRoute: typeof AuthPathRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/my-profile/': {
-      id: '/my-profile/'
+    '/_authed/my-profile/': {
+      id: '/_authed/my-profile/'
       path: '/my-profile'
       fullPath: '/my-profile/'
-      preLoaderRoute: typeof MyProfileIndexRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedMyProfileIndexRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/plans/create': {
-      id: '/plans/create'
+    '/_authed/plans/create': {
+      id: '/_authed/plans/create'
       path: '/plans/create'
       fullPath: '/plans/create'
-      preLoaderRoute: typeof PlansCreateRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedPlansCreateRouteImport
+      parentRoute: typeof AuthedRoute
     }
-    '/auth/sign-up': {
-      id: '/auth/sign-up'
-      path: '/auth/sign-up'
-      fullPath: '/auth/sign-up'
-      preLoaderRoute: typeof AuthSignUpRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth/sign-in': {
-      id: '/auth/sign-in'
-      path: '/auth/sign-in'
-      fullPath: '/auth/sign-in'
-      preLoaderRoute: typeof AuthSignInRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/plans/profile/$id': {
-      id: '/plans/profile/$id'
-      path: '/plans/profile/$id'
-      fullPath: '/plans/profile/$id'
-      preLoaderRoute: typeof PlansProfileIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/plans/plan/$id': {
-      id: '/plans/plan/$id'
+    '/_authed/plans/plan/$id': {
+      id: '/_authed/plans/plan/$id'
       path: '/plans/plan/$id'
       fullPath: '/plans/plan/$id'
-      preLoaderRoute: typeof PlansPlanIdRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AuthedPlansPlanIdRouteImport
+      parentRoute: typeof AuthedRoute
+    }
+    '/_authed/plans/profile/$id': {
+      id: '/_authed/plans/profile/$id'
+      path: '/plans/profile/$id'
+      fullPath: '/plans/profile/$id'
+      preLoaderRoute: typeof AuthedPlansProfileIdRouteImport
+      parentRoute: typeof AuthedRoute
     }
   }
 }
 
+interface AuthedRouteChildren {
+  AuthedNotificationsRoute: typeof AuthedNotificationsRoute
+  AuthedSearchRoute: typeof AuthedSearchRoute
+  AuthedIndexRoute: typeof AuthedIndexRoute
+  AuthedPlansCreateRoute: typeof AuthedPlansCreateRoute
+  AuthedMyProfileIndexRoute: typeof AuthedMyProfileIndexRoute
+  AuthedPlansPlanIdRoute: typeof AuthedPlansPlanIdRoute
+  AuthedPlansProfileIdRoute: typeof AuthedPlansProfileIdRoute
+}
+
+const AuthedRouteChildren: AuthedRouteChildren = {
+  AuthedNotificationsRoute: AuthedNotificationsRoute,
+  AuthedSearchRoute: AuthedSearchRoute,
+  AuthedIndexRoute: AuthedIndexRoute,
+  AuthedPlansCreateRoute: AuthedPlansCreateRoute,
+  AuthedMyProfileIndexRoute: AuthedMyProfileIndexRoute,
+  AuthedPlansPlanIdRoute: AuthedPlansPlanIdRoute,
+  AuthedPlansProfileIdRoute: AuthedPlansProfileIdRoute,
+}
+
+const AuthedRouteWithChildren =
+  AuthedRoute._addFileChildren(AuthedRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
-  NotificationsRoute: NotificationsRoute,
-  SearchRoute: SearchRoute,
-  AuthSignInRoute: AuthSignInRoute,
-  AuthSignUpRoute: AuthSignUpRoute,
-  PlansCreateRoute: PlansCreateRoute,
-  MyProfileIndexRoute: MyProfileIndexRoute,
-  PlansPlanIdRoute: PlansPlanIdRoute,
-  PlansProfileIdRoute: PlansProfileIdRoute,
+  AuthedRoute: AuthedRouteWithChildren,
+  AuthPathRoute: AuthPathRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.tsx'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

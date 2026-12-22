@@ -6,10 +6,10 @@
 - **Routing:** TanStack Router (file-based)
 - **Server state:** TanStack Query (queries + mutations)
 - **Client state:** Zustand (UI state only)
-- **Backend/DB:** Neon Data API — Postgres, schema `public`, RLS (`db/` holds the SQL, executed by hand)
+- **Backend/DB:** Neon Data API — Postgres, schema `public`, RLS (SQL migrations through the Neon CLI; types generated with `bun run db:types`)
 - **Auth:** Neon Managed Better Auth, email + password only (Better Auth UI shadcn components)
 - **Files:** Neon Object Storage, through a Neon Function (`functions/api.ts`)
-- **Hosting:** Vercel (static `dist` + SPA rewrite)
+- **Hosting:** Netlify (static `dist` + SPA rewrite, see `netlify.toml`)
 - **Others:** Shadcn UI, Tailwind CSS, React Hook Form + Zod, lucide-react, sonner
 
 ---
@@ -81,7 +81,7 @@ Not required for simple tasks (small fixes, isolated UI changes, refactors with 
 - Split components into small, single-purpose files.
 - Never put business logic inside components.
 - Use provided `@file` references. Never assume file paths.
-- **No server-side code.** The app is a static SPA: never add TanStack Start, `src/server/**`, `createServerFn`, or an API route to the app. The only backend is the Neon Function in `functions/api.ts`, and only for things that need a server-side secret (uploads, RENIEC, feedback).
+- **No server-side code.** The app is a static SPA: never add TanStack Start, `src/server/**`, `createServerFn`, or an API route to the app. The only backend is the Neon Function in `functions/api.ts`, and only for things that need a server-side secret (uploads).
 - **One data layer.** Components read data through TanStack Query hooks in `features/<feature>/api/queries.ts`; those hooks are the only callers of `client.from()` / `client.rpc()`. Nothing else imports the Neon client to query. Calls to the Neon Function go through `src/lib/api.ts`, used only by feature queries/mutations.
 - **Zustand never holds server data.** Filters, selected category, dialog flags and form drafts only.
 

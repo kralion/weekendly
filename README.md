@@ -13,7 +13,7 @@ Web app for discovering and creating weekend plans. A fully client-side single-p
 - **Database:** Neon Postgres, Data API, schema `public`, RLS
 - **Files:** Neon Object Storage, through a Neon Function (`functions/api.ts`)
 - **Forms:** React Hook Form + Zod
-- **Hosting:** Vercel
+- **Hosting:** Netlify (static `dist` + SPA rewrite)
 
 ## Getting Started
 
@@ -45,38 +45,29 @@ Web app for discovering and creating weekend plans. A fully client-side single-p
 ## Neon Setup
 
 1. Create the Neon project (Postgres ≤ 18, a region that supports Functions and Object Storage), enable **Better Auth** and the **Data API** with `auth_provider = neon_auth`, exposed schema `public`.
-2. Run the four SQL files, in order, in the Neon SQL editor:
-   ```
-   db/0001_schema.sql
-   db/0002_rls.sql
-   db/0003_rpc.sql
-   db/0004_seed.sql      # optional demo rows
+2. Apply SQL migrations through the Neon CLI:
+   ```bash
+   neon migrations apply
    ```
 3. Refresh the Data API schema cache (Console → Data API → Refresh schema cache).
 4. Regenerate the row types:
    ```bash
-   bunx @neondatabase/neon-js@latest gen-types \
-     --db-url "$DATABASE_URL_UNPOOLED" --schema public \
-     --output src/types/public.types.ts
+   bun run db:types
    ```
 5. Deploy the Function and its bucket (needs the Neon CLI, once):
    ```bash
    neon link
    neon deploy
    ```
-   `neon functions get api` prints the invocation URL → `VITE_NEON_API_URL`.
+   `neon functions get api` prints the invocation URL → `VITE_NEON_FUNCTION_URL` (needed on Netlify for image uploads).
 
 `src/types/public.types.ts` is generated — never edit it by hand. Regenerate it after any schema change.
 
 ## Project Structure
 
 ```
-db/                     # SQL, executed by hand, in order
-  0001_schema.sql       # enums, tables, indexes
-  0002_rls.sql          # grants + RLS policies
-  0003_rpc.sql          # join_plan / leave_plan / report_plan / accept_invitation
-  0004_seed.sql         # optional demo rows
-functions/api.ts        # the only backend: upload, reniec, feedback
+features/               # plans, profiles, notifications (feature-scoped code)
+functions/api.ts        # the only backend: upload
 neon.ts                 # declares the `api` function and the bucket
 src/
 ├── components/         # React components (ui/ = shadcn primitives)
@@ -95,11 +86,11 @@ src/
 
 | Variable | Where | Used by |
 | --- | --- | --- |
-| `VITE_NEON_URL` | browser | Neon client (derives the Auth and Data API URLs) |
-| `VITE_NEON_API_URL` | browser | calls to the `api` Neon Function |
-| `DATABASE_URL_UNPOOLED` | local only | `gen-types` |
+| `VITE_NEON_AUTH_URL` | browser (Netlify) | Neon Managed Better Auth |
+| `VITE_NEON_DATA_API_URL` | browser (Netlify) | Neon Data API |
+| `DATABASE_URL` | local only | `db:types` + Neon CLI |
 
-`API_RENIEC_TOKEN` and `NOTION_*` are set on the Function at deploy time, never in the app. See `.env.example` for the full list.
+Storage credentials are injected into the Neon Function by `neon deploy`, never exposed on Netlify. See `.env.example`.
 
 ## Docs
 

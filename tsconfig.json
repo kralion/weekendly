@@ -17,8 +17,9 @@
     "baseUrl": ".",
     "paths": {
       "~/*": ["./src/*"],
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "@features/*": ["./features/*"]
     }
   },
-  "include": ["src"]
+  "include": ["src", "features", "functions", "neon.ts"]
 }
