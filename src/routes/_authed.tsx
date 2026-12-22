@@ -1,12 +1,11 @@
 import { useEffect, useRef } from "react";
-import { Outlet, createFileRoute, useLocation, useNavigate } from "@tanstack/react-router";
+import { Outlet, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useSession } from "@better-auth-ui/react";
 import { useEnsureProfile } from "@features/profiles";
 import { client } from "~/lib/neon";
 
 function AuthedLayout() {
   const { data: session, isFetching } = useSession(client.auth);
-  const location = useLocation();
   const navigate = useNavigate();
   const ensureProfile = useEnsureProfile();
   const ensuredFor = useRef<string | null>(null);
@@ -15,13 +14,9 @@ function AuthedLayout() {
 
   useEffect(() => {
     if (signedOut) {
-      void navigate({
-        to: "/auth/$path",
-        params: { path: "sign-in" },
-        search: { redirectTo: location.href },
-      });
+      void navigate({ to: "/auth/$path", params: { path: "sign-in" } });
     }
-  }, [signedOut, navigate, location.href]);
+  }, [signedOut, navigate]);
 
   const user = session?.user;
   useEffect(() => {

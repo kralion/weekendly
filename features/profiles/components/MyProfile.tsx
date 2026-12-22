@@ -27,11 +27,7 @@ export function MyProfilePage() {
   const signOut = useSignOut(client.auth, {
     onSuccess: () => {
       toast.success("Sesión cerrada");
-      void navigate({
-        to: "/auth/$path",
-        params: { path: "sign-in" },
-        search: { redirectTo: undefined },
-      });
+      void navigate({ to: "/auth/$path", params: { path: "sign-in" } });
     },
     onError: (error) => toast.error(error.message || "No se pudo cerrar sesión"),
   });

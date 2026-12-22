@@ -20,27 +20,16 @@ const signUpSchema = signInSchema.extend({
   apellido: z.string().trim().min(2, "Ingresa tu apellido"),
 });
 
-function safeRedirect(target: string | undefined) {
-  if (!target || !target.startsWith("/") || target.startsWith("//")) return "/";
-  return target;
-}
-
-export function AuthPage({
-  path,
-  redirectTo,
-}: {
-  path: string;
-  redirectTo?: string;
-}) {
+export function AuthPage({ path }: { path: string }) {
   const { data: session } = useSession(client.auth);
   const navigate = useNavigate();
   const isSignUp = path === "sign-up";
 
   useEffect(() => {
     if (session?.user) {
-      void navigate({ href: safeRedirect(redirectTo), replace: true });
+      void navigate({ to: "/", replace: true });
     }
-  }, [session, navigate, redirectTo]);
+  }, [session, navigate]);
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
@@ -54,18 +43,13 @@ export function AuthPage({
           </p>
         </div>
 
-        {isSignUp ? (
-          <SignUpForm redirectTo={redirectTo} />
-        ) : (
-          <SignInForm redirectTo={redirectTo} />
-        )}
+        {isSignUp ? <SignUpForm /> : <SignInForm />}
 
         <p className="text-center text-sm text-muted-foreground">
           {isSignUp ? (
             <Link
               to="/auth/$path"
               params={{ path: "sign-in" }}
-              search={{ redirectTo }}
               className="text-primary font-semibold underline"
             >
               Ya tengo cuenta
@@ -74,7 +58,6 @@ export function AuthPage({
             <Link
               to="/auth/$path"
               params={{ path: "sign-up" }}
-              search={{ redirectTo }}
               className="text-primary font-semibold underline"
             >
               Crea una cuenta
@@ -86,7 +69,7 @@ export function AuthPage({
   );
 }
 
-function SignInForm({ redirectTo }: { redirectTo?: string }) {
+function SignInForm() {
   const navigate = useNavigate();
   const {
     register,
@@ -100,7 +83,7 @@ function SignInForm({ redirectTo }: { redirectTo?: string }) {
   const signIn = useSignInEmail(client.auth, {
     onSuccess: () => {
       toast.success("Sesión iniciada");
-      void navigate({ href: safeRedirect(redirectTo), replace: true });
+      void navigate({ to: "/", replace: true });
     },
     onError: (error) => toast.error(error.message || "No se pudo iniciar sesión"),
   });
@@ -136,7 +119,7 @@ function SignInForm({ redirectTo }: { redirectTo?: string }) {
   );
 }
 
-function SignUpForm({ redirectTo }: { redirectTo?: string }) {
+function SignUpForm() {
   const navigate = useNavigate();
   const {
     register,
@@ -150,7 +133,7 @@ function SignUpForm({ redirectTo }: { redirectTo?: string }) {
   const signUp = useSignUpEmail(client.auth, {
     onSuccess: () => {
       toast.success("Cuenta creada");
-      void navigate({ href: safeRedirect(redirectTo), replace: true });
+      void navigate({ to: "/", replace: true });
     },
     onError: (error) => toast.error(error.message || "No se pudo crear la cuenta"),
   });
