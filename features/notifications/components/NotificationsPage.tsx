@@ -15,20 +15,22 @@ export function NotificationsPage() {
   const navigate = useNavigate();
 
   return (
-    <div className="min-h-screen bg-background pt-12">
-      <div className="px-6 py-4 flex items-center md:mx-auto md:w-1/2">
+    <div className="flex-1 bg-background">
+      <div className="app-column app-top max-w-[42rem] md:max-w-[52rem] flex items-center gap-4 py-4">
         <Button
           variant="secondary"
           size="icon"
-          className="rounded-full"
+          className="shrink-0 rounded-full"
           onClick={() => navigate({ to: "/" })}
         >
           <ChevronLeft size={24} className="text-primary" />
         </Button>
-        <Text className="text-xl font-semibold ml-4 md:text-2xl">Notificaciones</Text>
+        <Text className="min-w-0 truncate text-[length:var(--step-1)] font-semibold">
+          Notificaciones
+        </Text>
       </div>
 
-      <div className="px-8 py-4 md:mx-auto md:w-1/2">
+      <div className="app-column max-w-[42rem] md:max-w-[52rem] py-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
         {invitations.length > 0 ? (
           invitations.map((notification) => (
             <div key={notification.id}>

@@ -32,7 +32,7 @@ export function AuthPage({ path }: { path: string }) {
   }, [session, navigate]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <div className="min-h-dvh flex items-center justify-center bg-background app-column app-top pb-[max(1rem,env(safe-area-inset-bottom))]">
       <div className="max-w-md w-full space-y-6">
         <div className="space-y-2 text-center">
           <h1 className="text-3xl font-bold">{isSignUp ? "Crear cuenta" : "Bienvenido"}</h1>

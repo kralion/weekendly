@@ -22,11 +22,11 @@ export function Confirmed({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm px-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] backdrop-blur-sm"
       onClick={onClose}
     >
       <div
-        className="bg-background rounded-3xl w-full max-w-sm overflow-hidden p-6 flex flex-col items-center animate-fade-in"
+        className="animate-fade-in flex max-h-[85dvh] w-full max-w-sm flex-col items-center overflow-y-auto rounded-3xl bg-background p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-center mb-6">
@@ -34,14 +34,14 @@ export function Confirmed({
             <img
               src={planImage}
               alt=""
-              className="w-[100px] h-[100px] rounded-full object-cover"
+              className="size-24 rounded-full object-cover"
             />
           </div>
           <div className="relative -left-4">
             <img
               src={userImage}
               alt=""
-              className="w-[100px] h-[100px] rounded-full object-cover"
+              className="size-24 rounded-full object-cover"
             />
           </div>
         </div>
@@ -50,7 +50,7 @@ export function Confirmed({
           <img
             src="https://img.icons8.com/?size=300&id=IBUUC7KokVgW&format=png&color=000000"
             alt=""
-            className="w-[100px] h-[100px] mx-auto mb-2"
+            className="mx-auto mb-2 size-24"
           />
           <Text className="text-2xl font-bold mb-2">¡Te has unido!</Text>
 
@@ -63,12 +63,12 @@ export function Confirmed({
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] h-11 px-8 w-full text-white font-semibold hover:opacity-90"
+          className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-8 font-semibold text-white pointer-coarse:min-h-12 hover:opacity-90"
         >
           <img
             src="https://img.icons8.com/?size=100&id=85088&format=png&color=FFFFFF"
             alt=""
-            className="w-5 h-5"
+            className="size-5 shrink-0"
           />
           <Text className="text-white">Hablar por Whatsapp</Text>
         </a>

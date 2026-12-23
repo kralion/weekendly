@@ -13,23 +13,25 @@ export function NotificationItem({ notification }: { notification: InvitationWit
   const reject = useRejectInvitation(userId);
 
   return (
-    <div className="flex items-center justify-between py-4">
-      <div className="flex items-center gap-3">
+    <div className="flex flex-wrap items-center justify-between gap-3 py-4">
+      <div className="flex min-w-0 flex-[1_1_14rem] items-center gap-3">
         <Link to="/plans/profile/$id" params={{ id: notification.sender_id }}>
           <img
             src={notification.sender?.image_url ?? undefined}
             alt=""
-            className="w-12 h-12 rounded-full object-cover"
+            className="size-12 shrink-0 rounded-full object-cover"
           />
         </Link>
-        <div>
-          <Text className="font-medium">
+        <div className="min-w-0">
+          <Text className="font-medium [overflow-wrap:anywhere]">
             {notification.sender?.username} te invitó a un plan
           </Text>
-          <Text className="text-sm text-muted-foreground">{notification.message}</Text>
+          <Text className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+            {notification.message}
+          </Text>
         </div>
       </div>
-      <div className="flex gap-2">
+      <div className="ml-auto flex shrink-0 gap-2">
         <Button
           size="sm"
           variant="outline"

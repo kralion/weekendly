@@ -25,7 +25,7 @@ function CategoryButton({
   return (
     <Button
       variant={isSelected ? "default" : "secondary"}
-      className="mr-2 rounded-full"
+      className="shrink-0 rounded-full"
       onClick={onClick}
     >
       <Text className={isSelected ? "text-primary-foreground" : "text-foreground"}>
@@ -51,108 +51,106 @@ export function HomePage() {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-screen">
+      <div className="flex-1 flex items-center justify-center">
         <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="overflow-y-auto">
-        <div className="flex flex-col gap-4 md:w-[650px] md:mx-auto md:px-4">
-          <div className="flex-row items-center justify-between p-4 md:w-[650px]">
-            <div>
-              <Text className="text-2xl font-bold">
-                ¡Hola! {user?.name?.split(" ")[0]} 👋
-              </Text>
-              <Text className="text-base text-muted-foreground">
-                Descubre planes increíbles
-              </Text>
-            </div>
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                className="rounded-full"
-                size="icon"
-                onClick={() => {
-                  if (filters) resetFilters();
-                  else navigate({ to: "/search" });
-                }}
-              >
-                <Search className="text-primary" size={24} />
-              </Button>
-              <Button
-                variant="ghost"
-                className="rounded-full"
-                size="icon"
-                onClick={() => navigate({ to: "/notifications" })}
-              >
-                {invitations.length > 0 ? (
-                  <BellDot className="text-primary" size={24} />
-                ) : (
-                  <Bell className="text-primary" size={24} />
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                className="rounded-full"
-                size="icon"
-                onClick={() => navigate({ to: "/plans/create", search: { id: undefined } })}
-              >
-                <Plus className="text-primary" size={24} />
-              </Button>
-              <Button
-                variant="ghost"
-                className="rounded-full"
-                size="icon"
-                onClick={() => navigate({ to: "/my-profile" })}
-              >
-                <Avatar>
-                  <AvatarImage src={profile?.image_url ?? user?.image ?? undefined} />
-                  <AvatarFallback>
-                    <Text>{user?.name?.[0]}</Text>
-                  </AvatarFallback>
-                </Avatar>
-              </Button>
+    <div className="flex-1 bg-background">
+      <div className="app-column app-top max-w-[41rem] md:max-w-[48rem] flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-2 pt-4">
+          <div className="min-w-0">
+            <Text className="block truncate text-[length:var(--step-2)] font-bold">
+              ¡Hola! {user?.name?.split(" ")[0]} 👋
+            </Text>
+            <Text className="block text-base text-muted-foreground">
+              Descubre planes increíbles
+            </Text>
+          </div>
+          <div className="flex shrink-0 items-center gap-1 md:hidden">
+            <Button
+              variant="ghost"
+              className="rounded-full"
+              size="icon"
+              onClick={() => {
+                if (filters) resetFilters();
+                else navigate({ to: "/search" });
+              }}
+            >
+              <Search className="text-primary" size={24} />
+            </Button>
+            <Button
+              variant="ghost"
+              className="rounded-full"
+              size="icon"
+              onClick={() => navigate({ to: "/notifications" })}
+            >
+              {invitations.length > 0 ? (
+                <BellDot className="text-primary" size={24} />
+              ) : (
+                <Bell className="text-primary" size={24} />
+              )}
+            </Button>
+            <Button
+              variant="ghost"
+              className="rounded-full"
+              size="icon"
+              onClick={() => navigate({ to: "/plans/create", search: { id: undefined } })}
+            >
+              <Plus className="text-primary" size={24} />
+            </Button>
+            <Button
+              variant="ghost"
+              className="rounded-full"
+              size="icon"
+              onClick={() => navigate({ to: "/my-profile" })}
+            >
+              <Avatar>
+                <AvatarImage src={profile?.image_url ?? user?.image ?? undefined} />
+                <AvatarFallback>
+                  <Text>{user?.name?.[0]}</Text>
+                </AvatarFallback>
+              </Avatar>
+            </Button>
+          </div>
+        </div>
+
+        {!filters && (
+          <div className="mb-2">
+            <Text className="mb-3 block text-muted-foreground">Categorías</Text>
+            <div className="flex gap-2 overflow-x-auto pb-2">
+              {CATEGORIES.map((category) => (
+                <CategoryButton
+                  key={category.id}
+                  category={category}
+                  isSelected={selectedCategory === category.id}
+                  onClick={() => setSelectedCategory(category.id)}
+                />
+              ))}
             </div>
           </div>
+        )}
+      </div>
 
-          {!filters && (
-            <div className="md:px-4 mb-8">
-              <Text className="text-muted-foreground px-4 mb-4">Categorías</Text>
-              <div className="overflow-x-auto pl-4 md:pl-4 flex gap-2 pb-2">
-                {CATEGORIES.map((category) => (
-                  <CategoryButton
-                    key={category.id}
-                    category={category}
-                    isSelected={selectedCategory === category.id}
-                    onClick={() => setSelectedCategory(category.id)}
-                  />
-                ))}
-              </div>
+      <div className="app-column max-w-[41rem] md:max-w-[48rem] flex flex-col gap-4 pt-4 pb-8">
+        {plans.length > 0 ? (
+          plans.map((plan) => <PlanCard key={plan.id} plan={plan} />)
+        ) : (
+          <div className="mt-16 flex flex-col items-center justify-center">
+            <div className="bg-muted rounded-full p-4">
+              <img
+                src="https://img.icons8.com/?size=300&id=97CiUKVEgclT&format=png&color=000000"
+                alt="No plans"
+                className="size-24"
+              />
             </div>
-          )}
-        </div>
-
-        <div>
-          {plans.length > 0 ? (
-            plans.map((plan, index) => <PlanCard key={plan.id} plan={plan} index={index} />)
-          ) : (
-            <div className="flex-1 mt-16 flex flex-col items-center justify-center md:max-w-4xl md:mx-auto">
-              <div className="bg-muted rounded-full p-4">
-                <img
-                  src="https://img.icons8.com/?size=300&id=97CiUKVEgclT&format=png&color=000000"
-                  alt="No plans"
-                  className="w-[100px] h-[100px]"
-                />
-              </div>
-              <Text className="text-center mt-5 text-muted-foreground mx-auto max-w-[66%]">
-                No se encontraron planes que coincidan
-              </Text>
-            </div>
-          )}
-        </div>
+            <Text className="mx-auto mt-5 block max-w-[min(66%,24rem)] text-center text-muted-foreground">
+              No se encontraron planes que coincidan
+            </Text>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -5,6 +5,10 @@ import { RouterProvider } from "@tanstack/react-router";
 import { router } from "./router";
 import { queryClient } from "./lib/query-client";
 import "./styles/global.css";
+import { modality, viewport } from "./lib/responsive-strategy.js";
+
+viewport();
+modality();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>

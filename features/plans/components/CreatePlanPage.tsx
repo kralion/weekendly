@@ -118,8 +118,8 @@ export function CreatePlanPage({ planId }: { planId?: string }) {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:mx-auto md:max-w-xl">
-      <Text className="text-2xl font-bold mb-4">
+    <div className="flex-1 bg-background app-column app-top max-w-[36rem] md:max-w-[44rem] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <Text className="mb-4 block pt-4 text-[length:var(--step-2)] font-bold">
         {editing ? "Editar Plan" : "Crear Plan"}
       </Text>
 
@@ -206,11 +206,12 @@ export function CreatePlanPage({ planId }: { planId?: string }) {
           />
         </div>
 
-        <div className="flex gap-2">
+        <div className="flex flex-col-reverse gap-2 pb-4 sm:flex-row sm:justify-end">
           <Button
             type="button"
             variant="outline"
             size="lg"
+            className="w-full sm:w-auto"
             onClick={() =>
               editing && planId
                 ? navigate({ to: "/plans/plan/$id", params: { id: planId } })
@@ -219,7 +220,7 @@ export function CreatePlanPage({ planId }: { planId?: string }) {
           >
             Volver
           </Button>
-          <Button type="submit" size="lg" disabled={saving}>
+          <Button type="submit" size="lg" className="w-full sm:w-auto" disabled={saving}>
             {saving ? "Guardando..." : editing ? "Guardar cambios" : "Crear plan"}
           </Button>
         </div>

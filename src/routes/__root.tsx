@@ -1,6 +1,7 @@
 import { Outlet, createRootRoute, useRouter } from "@tanstack/react-router";
 import { AuthProvider } from "@better-auth-ui/react";
 import { Toaster } from "sonner";
+import { TooltipProvider } from "~/components/ui/tooltip";
 import { client } from "~/lib/neon";
 import { queryClient } from "~/lib/query-client";
 import "~/styles/global.css";
@@ -24,7 +25,9 @@ function RootComponent() {
         void router.navigate({ href: safe, replace });
       }}
     >
-      <Outlet />
+      <TooltipProvider>
+        <Outlet />
+      </TooltipProvider>
       <Toaster
         position="top-center"
         toastOptions={{

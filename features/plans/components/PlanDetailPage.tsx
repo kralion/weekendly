@@ -40,7 +40,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
 
   if (isLoading) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-screen">
+      <div className="flex-1 flex items-center justify-center">
         <div className="animate-spin h-8 w-8 border-2 border-primary border-t-transparent rounded-full" />
       </div>
     );
@@ -48,7 +48,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
 
   if (!plan) {
     return (
-      <div className="flex-1 flex items-center justify-center min-h-screen">
+      <div className="flex-1 flex items-center justify-center">
         <Text className="text-muted-foreground">Plan no encontrado</Text>
       </div>
     );
@@ -76,9 +76,9 @@ export function PlanDetailPage({ planId }: { planId: string }) {
   const isParticipant = !!user?.id && plan.participants.includes(user.id);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="pb-10 md:w-1/2 md:mx-auto">
-        <div className="relative h-[400px]">
+    <div className="flex-1 bg-background">
+      <div className="app-column app-top max-w-[42rem] md:max-w-[52rem] pb-10">
+        <div className="relative aspect-[4/3] max-h-[400px] w-full overflow-hidden sm:rounded-xl">
           <img
             src={plan.image_url ?? undefined}
             alt={plan.title}
@@ -91,10 +91,10 @@ export function PlanDetailPage({ planId }: { planId: string }) {
             }}
           />
 
-          <div className="p-4 flex-row mt-10 flex justify-between items-center absolute top-0 left-0 right-0 z-10">
+          <div className="absolute inset-x-0 top-0 z-10 flex items-center justify-between p-4">
             <button
               onClick={() => navigate({ to: "/" })}
-              className="w-10 h-10 flex justify-center items-center bg-black/20 rounded-full hover:bg-black/30"
+              className="flex size-10 items-center justify-center rounded-full bg-black/20 pointer-coarse:size-11 hover:bg-black/30"
             >
               <ChevronLeft size={24} color="white" />
             </button>
@@ -103,7 +103,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
                 onClick={() =>
                   navigate({ to: "/plans/create", search: { id: plan.id } })
                 }
-                className="w-10 h-10 flex justify-center items-center bg-black/20 rounded-full hover:bg-black/30"
+                className="flex size-10 items-center justify-center rounded-full bg-black/20 pointer-coarse:size-11 hover:bg-black/30"
               >
                 <Pen size={20} color="white" />
               </button>
@@ -111,8 +111,8 @@ export function PlanDetailPage({ planId }: { planId: string }) {
           </div>
         </div>
 
-        <div className="px-4 mt-4 md:px-8">
-          <Text className="text-2xl w-full md:text-3xl font-bold mb-2">{plan.title}</Text>
+        <div className="mt-4">
+          <Text className="mb-2 block text-[length:var(--step-2)] font-bold">{plan.title}</Text>
 
           {plan.reports > 10 && (
             <div className="bg-destructive/10 p-4 rounded-lg mb-4 flex items-center gap-2">
@@ -124,11 +124,11 @@ export function PlanDetailPage({ planId }: { planId: string }) {
             </div>
           )}
 
-          <div className="flex justify-between items-center mb-4 gap-1">
-            <div>
-              <div className="flex items-center mb-4 gap-1">
+          <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="mb-4 flex min-w-0 items-center gap-1">
                 <MapPin size={16} className="mr-1 text-primary" />
-                <Text className="text-sm">{plan.location}</Text>
+                <Text className="text-sm [overflow-wrap:anywhere]">{plan.location}</Text>
               </div>
               <div className="flex flex-wrap gap-2 mb-6">
                 {plan.categories.map((interest, index) => (
@@ -158,8 +158,8 @@ export function PlanDetailPage({ planId }: { planId: string }) {
             </div>
           </div>
 
-          <div className="flex justify-between mb-6 items-center md:flex-row">
-            <div className="flex items-center gap-2">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <Calendar size={16} className="mr-2 text-primary" />
               {plan.date && (
                 <Text>
@@ -174,7 +174,10 @@ export function PlanDetailPage({ planId }: { planId: string }) {
                 </Text>
               )}
             </div>
-            <button onClick={() => setPeopleOpen(true)} className="flex items-center gap-2">
+            <button
+              onClick={() => setPeopleOpen(true)}
+              className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11 pointer-coarse:min-w-11"
+            >
               <Users size={16} className="mr-2 text-primary" />
               <Text>
                 {plan.participants.length}/{plan.max_participants}
@@ -188,7 +191,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
         </div>
 
         {!isCreator && (
-          <div className="flex items-center gap-1 p-4 md:p-8">
+          <div className="flex flex-wrap items-center gap-1 py-4">
             <Text className="text-sm text-muted-foreground">Organizado por</Text>
             <Link
               to="/plans/profile/$id"
@@ -203,7 +206,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
         {isParticipant && !isCreator && (
           <Button
             size="lg"
-            className="rounded-full m-4 md:mx-8 md:max-w-xs md:self-center"
+            className="my-4 w-full rounded-full sm:w-auto"
             disabled={leavePlan.isPending}
             onClick={handleLeavePlan}
           >
@@ -214,7 +217,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
         {!isParticipant && !isCreator && (
           <Button
             size="lg"
-            className="m-4 mb-8 rounded-full md:mx-8 md:max-w-xs md:self-center"
+            className="mt-4 mb-8 w-full rounded-full sm:w-auto"
             variant={plan.is_private ? "secondary" : "default"}
             disabled={joinPlan.isPending}
             onClick={plan.is_private ? () => setInviteOpen(true) : handleJoinPlan}
@@ -225,27 +228,30 @@ export function PlanDetailPage({ planId }: { planId: string }) {
           </Button>
         )}
 
-        <div className="mt-16 px-6 md:px-8">
-          <div className="flex justify-between items-center mb-4">
-            <Text className="text-2xl font-semibold">Comentarios</Text>
-            <button onClick={() => setCommentOpen(true)} className="text-primary">
+        <div className="mt-16">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <Text className="text-[length:var(--step-1)] font-semibold">Comentarios</Text>
+            <button
+              onClick={() => setCommentOpen(true)}
+              className="min-h-10 text-primary pointer-coarse:min-h-11"
+            >
               Comentar
             </button>
           </div>
 
           {comments.length > 0 ? (
-            <div className="flex flex-col gap-4 md:max-w-2xl">
+            <div className="flex flex-col gap-4">
               {comments.map((comment) => (
-                <div className="flex items-center gap-2 mb-2" key={comment.id}>
+                <div className="flex items-start gap-2" key={comment.id}>
                   <Link to="/plans/profile/$id" params={{ id: comment.user_id }}>
                     <img
                       src={comment.profiles?.image_url ?? undefined}
                       alt=""
-                      className="rounded-full w-10 h-10 object-cover"
+                      className="size-10 shrink-0 rounded-full object-cover"
                     />
                   </Link>
-                  <div className="flex flex-col flex-wrap">
-                    <div className="flex gap-2 items-center">
+                  <div className="flex min-w-0 flex-1 flex-col">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Text className="font-medium text-muted-foreground">
                         {comment.profiles?.username}
                       </Text>
@@ -255,7 +261,7 @@ export function PlanDetailPage({ planId }: { planId: string }) {
                           : ""}
                       </Text>
                     </div>
-                    <Text className="font-medium">{comment.message}</Text>
+                    <Text className="font-medium [overflow-wrap:anywhere]">{comment.message}</Text>
                   </div>
                 </div>
               ))}

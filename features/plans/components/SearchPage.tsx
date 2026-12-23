@@ -40,58 +40,67 @@ export function SearchPage() {
   };
 
   return (
-    <div className="min-h-screen bg-background pt-12">
-      <div className="px-6 py-4 flex items-center md:mx-auto md:w-1/2">
-        <Button
-          variant="secondary"
-          size="icon"
-          className="rounded-full"
-          onClick={() => navigate({ to: "/" })}
-        >
-          <ChevronLeft size={24} className="text-primary" />
-        </Button>
-        <Text className="text-xl font-semibold ml-4 md:text-2xl">Busca planes</Text>
-      </div>
+    <div className="flex-1 bg-background">
+      <div className="app-column app-top max-w-[42rem] md:max-w-[52rem]">
+        <div className="flex items-center gap-4 py-4">
+          <Button
+            variant="secondary"
+            size="icon"
+            className="shrink-0 rounded-full"
+            onClick={() => navigate({ to: "/" })}
+          >
+            <ChevronLeft size={24} className="text-primary" />
+          </Button>
+          <Text className="min-w-0 truncate text-[length:var(--step-1)] font-semibold">
+            Busca planes
+          </Text>
+        </div>
 
-      <div className="flex flex-col gap-8 p-6 mt-4 md:max-w-2xl md:mx-auto">
-        <DatePicker
-          selected={date}
-          onChange={(d: Date | null) => d && setDate(d)}
-          minDate={subDays(new Date(), 0)}
-          locale={es}
-          className="flex-1 h-12 px-4 rounded-lg bg-muted/50 text-base w-full"
-          placeholderText="Selecciona fecha"
-          showTimeSelect
-          dateFormat="MMMM d, yyyy h:mm aa"
-        />
-        <Input
-          value={location}
-          onChange={(e) => setLocation(e.target.value)}
-          placeholder="Ubicación del plan"
-          className="md:text-base md:h-12"
-        />
-        <div>
-          <Text className="text-base mb-2 md:text-lg">Categorías</Text>
-          <div className="flex flex-wrap gap-2">
-            {SEARCH_CATEGORIES.map((category) => (
-              <button
-                key={category}
-                onClick={() => toggleCategory(category)}
-                className={`rounded-md px-6 py-2 md:px-8 md:py-3 ${
-                  selectedCategories.includes(category)
-                    ? "bg-primary text-white"
-                    : "bg-muted/50 text-muted-foreground"
-                }`}
-              >
-                {category}
-              </button>
-            ))}
+        <div className="mt-4 flex flex-col gap-8">
+          <DatePicker
+            selected={date}
+            onChange={(d: Date | null) => d && setDate(d)}
+            minDate={subDays(new Date(), 0)}
+            locale={es}
+            className="h-12 w-full rounded-lg bg-muted/50 px-4 text-base"
+            placeholderText="Selecciona fecha"
+            showTimeSelect
+            dateFormat="MMMM d, yyyy h:mm aa"
+          />
+          <Input
+            value={location}
+            onChange={(e) => setLocation(e.target.value)}
+            placeholder="Ubicación del plan"
+            className="h-12 text-base"
+          />
+          <div>
+            <Text className="mb-2 block text-base">Categorías</Text>
+            <div className="flex flex-wrap gap-2">
+              {SEARCH_CATEGORIES.map((category) => (
+                <button
+                  key={category}
+                  onClick={() => toggleCategory(category)}
+                  className={`rounded-md px-4 py-2 pointer-coarse:min-h-11 ${
+                    selectedCategories.includes(category)
+                      ? "bg-primary text-white"
+                      : "bg-muted/50 text-muted-foreground"
+                  }`}
+                >
+                  {category}
+                </button>
+              ))}
+            </div>
           </div>
+
+          <Button
+            onClick={handleSearch}
+            size="lg"
+            className="mb-8 w-full rounded-full pb-[max(1rem,env(safe-area-inset-bottom))] sm:w-auto"
+          >
+            <Text className="text-white font-semibold">Buscar</Text>
+          </Button>
         </div>
       </div>
-      <Button onClick={handleSearch} size="lg" className="m-4 md:mx-auto md:p-5">
-        <Text className="text-white font-semibold text-lg">Buscar</Text>
-      </Button>
     </div>
   );
 }

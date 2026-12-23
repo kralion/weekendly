@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "responsive-strategy": {
+      "commit": "63f63a8ae0d8cafcf26c31509aab0cf95c485395",
+      "computedHash": "83359a05603cbe0e92ea507eae72a03ff7939010cec740f0e7030b14417cf879",
+      "skillPath": "skills/responsive-strategy/SKILL.md",
+      "source": "batuhankarasakal/Skills",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

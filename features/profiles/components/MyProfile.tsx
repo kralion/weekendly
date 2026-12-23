@@ -88,17 +88,19 @@ export function MyProfilePage() {
   };
 
   return (
-    <div className="min-h-screen bg-background p-4 md:mx-auto md:max-w-xl">
-      <Text className="text-2xl font-bold mb-4">Mi Perfil</Text>
+    <div className="flex-1 bg-background app-column app-top max-w-[36rem] md:max-w-[44rem] pb-[max(1rem,env(safe-area-inset-bottom))]">
+      <Text className="mb-4 block pt-4 text-[length:var(--step-2)] font-bold">Mi Perfil</Text>
 
-      <div className="flex items-center gap-4 mb-6">
-        <Avatar className="h-20 w-20">
+      <div className="mb-6 flex min-w-0 items-center gap-4">
+        <Avatar className="size-20 shrink-0">
           <AvatarImage src={profile?.image_url ?? user?.image ?? undefined} />
           <AvatarFallback>{(profile?.username ?? user?.name)?.[0]}</AvatarFallback>
         </Avatar>
-        <div>
-          <Text className="text-xl font-semibold">{user?.name ?? "Usuario"}</Text>
-          <Text className="text-muted-foreground">
+        <div className="min-w-0">
+          <Text className="block truncate text-[length:var(--step-1)] font-semibold">
+            {user?.name ?? "Usuario"}
+          </Text>
+          <Text className="block truncate text-muted-foreground">
             @{profile?.username ?? user?.email?.split("@")[0]}
           </Text>
         </div>
